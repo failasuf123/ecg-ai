@@ -1,11 +1,10 @@
+// /api/signin/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function POST(request: NextRequest) {
   try {
     const { id_token } = await request.json();
 
-    console.log('🔐 Received id_token length:', id_token?.length);
-    console.log('🔐 First 50 chars of id_token:', id_token?.substring(0, 50) + '...');
 
     if (!id_token) {
       return NextResponse.json(
@@ -16,14 +15,11 @@ export async function POST(request: NextRequest) {
 
     const backendUrl = process.env.BACKEND_URL;
     if (!backendUrl) {
-      console.error('BACKEND_URL environment variable is not set');
       return NextResponse.json(
         { error: 'Server configuration error' },
         { status: 500 }
       );
     }
-
-    console.log('🚀 Sending to backend:', `${backendUrl}/api/v1/users/google/`);
 
     const djangoResponse = await fetch(
       `${backendUrl}/api/v1/users/google/`,
@@ -36,17 +32,14 @@ export async function POST(request: NextRequest) {
       }
     );
 
-    console.log('📡 Backend response status:', djangoResponse.status);
 
     if (!djangoResponse.ok) {
       let errorDetail = 'Authentication failed';
       try {
         const errorData = await djangoResponse.json();
         errorDetail = errorData.detail || errorDetail;
-        console.error('❌ Backend error:', errorDetail);
       } catch (e) {
         errorDetail = djangoResponse.statusText;
-        console.error('❌ Backend error (non-JSON):', errorDetail);
       }
 
       return NextResponse.json(
@@ -79,7 +72,6 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error('💥 Sign in API error:', error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
