@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
+
+  console.log("USER ME CALLED")
   try {
     const accessToken = request.cookies.get('access_token')?.value;
 
@@ -24,6 +26,8 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = await djangoResponse.json();
+    console.log("from user me data:")
+    console.log(NextResponse.json(userData))
     return NextResponse.json(userData);
   } catch (error) {
     console.error('Get user error:', error);
