@@ -15,12 +15,6 @@ export default function Page() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    console.log('USERRR UPDATE ')
-    console.log('username:', user?.username)
-    console.log('picture url', user?.picture_url)
-  }, [user])
-
   const fetchUser = async () => {
     setLoading(true)
     try {

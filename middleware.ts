@@ -2,12 +2,16 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  const accessToken = request.cookies.get('access_token');
+  console.log("🔥 Middleware running at:", request.nextUrl.pathname);
+
+  const accessToken = request.cookies.get('access_token')?.value;
   const { pathname } = request.nextUrl;
 
+  console.log('🧠 Middleware triggered for:', pathname);
+
   // Routes that require authentication
-  const protectedRoutes = ['/dashboard', '/complete-profile'];
-  const isProtectedRoute = protectedRoutes.some(route => 
+  const protectedRoutes = ['/dashboard', '/complete-profile', '/register-hospital'];
+  const isProtectedRoute = protectedRoutes.some(route =>
     pathname.startsWith(route)
   );
 
@@ -18,6 +22,7 @@ export function middleware(request: NextRequest) {
   // Redirect to login if accessing protected route without token
   if (isProtectedRoute && !accessToken) {
     const loginUrl = new URL('/', request.url);
+    loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
   }
 
@@ -31,14 +36,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
-  ],
+  matcher: ['/:path*'], // ✅ pastikan semua path dicek middleware
 };
