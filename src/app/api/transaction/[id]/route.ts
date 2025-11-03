@@ -16,7 +16,8 @@ export async function GET(
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
-    const { id } = params
+    // PERBAIKAN: Await params untuk Next.js terbaru
+    const { id } = await params
 
     // Panggil backend API untuk mendapatkan detail transaksi
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/transaction/ecg/${id}/`, {

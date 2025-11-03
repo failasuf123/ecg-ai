@@ -42,22 +42,39 @@ interface TransactionDetail {
       name: string;
       address?: string;
     };
+    hospital_name?: string;
+    hospital_address?: string;
     nurse?: {
       id_user: string;
       name: string;
       email: string;
     };
+    nurse_name?: string;
+    nurse_email?: string;
     doctor?: {
       id_user: string;
       name: string;
       email: string;
     };
+    doctor_name?: string;
+    doctor_email?: string;
     is_hospital_request: boolean;
     is_referred: boolean;
     status: string;
     status_display: string;
     created_at: string;
     notes_nurse_to_doctor?: string;
+    is_image_uploaded: boolean;
+    is_ai_result_exist: boolean;
+  }
+  
+  interface ECGFile {
+    id_ecg_file: string;
+    file_type: string;
+    storage_path: string;
+    content_type: string;
+    file_size: string;
+    created_at: string;
   }
   
   interface AIResult {
@@ -70,10 +87,11 @@ interface TransactionDetail {
     result_narrative: string;
   }
   
-interface TransactionDetailResponse {
+  interface TransactionDetailResponse {
     success: boolean;
     data?: {
       transaction: TransactionDetail;
+      ecg_files: ECGFile[];
       ai_results: AIResult[];
     };
     detail?: string;
@@ -114,7 +132,7 @@ export const useTransaction = () => {
   }, []);
 
   // Get User Hospitals
-  const getUserHospitals = useCallback(async (): Promise<{ success: boolean; data?: Hospital[]; detail?: string }> => {
+const getUserHospitals = useCallback(async (): Promise<{ success: boolean; data?: Hospital[]; detail?: string }> => {
     setLoading(true);
     setError(null);
     
@@ -165,6 +183,7 @@ export const useTransaction = () => {
     getHospitalDoctors,
   };
 };
+
 
 export const useTransactionDetail = () => {
     const [loading, setLoading] = useState(false);
