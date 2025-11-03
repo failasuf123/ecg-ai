@@ -1,11 +1,90 @@
+// src/hooks/useTransaction.ts
 import { useState, useCallback } from 'react';
+
+interface Hospital {
+  id: string;
+  name: string;
+  role: string;
+  address?: string;
+}
+
+interface Doctor {
+  id: string;
+  name: string;
+  email: string;
+  specialization?: string;
+}
+
+interface CreateTransactionData {
+  patient_name: string;
+  medical_record_number: string;
+  hospital_id?: string;
+  doctor_id?: string;
+}
+
+interface TransactionResponse {
+  success: boolean;
+  data?: any;
+  detail?: string;
+  message?: string;
+}
+
+interface TransactionDetail {
+    id_ecg_transaction: string;
+    patient: {
+      id_patient: string;
+      name: string;
+      no_medical_record: string;
+      hospital?: string;
+    };
+    hospital?: {
+      id_hospital: string;
+      name: string;
+      address?: string;
+    };
+    nurse?: {
+      id_user: string;
+      name: string;
+      email: string;
+    };
+    doctor?: {
+      id_user: string;
+      name: string;
+      email: string;
+    };
+    is_hospital_request: boolean;
+    is_referred: boolean;
+    status: string;
+    status_display: string;
+    created_at: string;
+    notes_nurse_to_doctor?: string;
+  }
+  
+  interface AIResult {
+    id_ai_result: string;
+    id_ai_model: string;
+    ai_model_name: string;
+    ai_model_version: string;
+    result_json: string;
+    confidence: number;
+    result_narrative: string;
+  }
+  
+interface TransactionDetailResponse {
+    success: boolean;
+    data?: {
+      transaction: TransactionDetail;
+      ai_results: AIResult[];
+    };
+    detail?: string;
+  }
 
 export const useTransaction = () => {
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Create ECG Transaction
-  const createTransaction = useCallback(async (transactionData:any) => {
+  const createTransaction = useCallback(async (transactionData: CreateTransactionData): Promise<TransactionResponse> => {
     setLoading(true);
     setError(null);
     
@@ -21,11 +100,12 @@ export const useTransaction = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to create transaction');
+        const errorMessage = data.detail || data.message || 'Failed to create transaction';
+        throw new Error(errorMessage);
       }
 
       return data;
-    } catch (err:any) {
+    } catch (err: any) {
       setError(err.message);
       throw err;
     } finally {
@@ -34,7 +114,7 @@ export const useTransaction = () => {
   }, []);
 
   // Get User Hospitals
-  const getUserHospitals = useCallback(async () => {
+  const getUserHospitals = useCallback(async (): Promise<{ success: boolean; data?: Hospital[]; detail?: string }> => {
     setLoading(true);
     setError(null);
     
@@ -43,11 +123,11 @@ export const useTransaction = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch hospitals');
+        throw new Error(data.detail || 'Failed to fetch hospitals');
       }
 
       return data;
-    } catch (err:any) {
+    } catch (err: any) {
       setError(err.message);
       throw err;
     } finally {
@@ -56,7 +136,7 @@ export const useTransaction = () => {
   }, []);
 
   // Get Hospital Doctors
-  const getHospitalDoctors = useCallback(async (hospitalId:string) => {
+  const getHospitalDoctors = useCallback(async (hospitalId: string): Promise<{ success: boolean; data?: Doctor[]; detail?: string }> => {
     setLoading(true);
     setError(null);
     
@@ -65,11 +145,11 @@ export const useTransaction = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || 'Failed to fetch doctors');
+        throw new Error(data.detail || 'Failed to fetch doctors');
       }
 
       return data;
-    } catch (err:any) {
+    } catch (err: any) {
       setError(err.message);
       throw err;
     } finally {
@@ -85,3 +165,35 @@ export const useTransaction = () => {
     getHospitalDoctors,
   };
 };
+
+export const useTransactionDetail = () => {
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+  
+    const getTransactionDetail = useCallback(async (transactionId: string): Promise<TransactionDetailResponse> => {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        const response = await fetch(`/api/transaction/${transactionId}`);
+        const data = await response.json();
+  
+        if (!response.ok) {
+          throw new Error(data.detail || 'Failed to fetch transaction detail');
+        }
+  
+        return data;
+      } catch (err: any) {
+        setError(err.message);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    }, []);
+  
+    return {
+      loading,
+      error,
+      getTransactionDetail,
+    };
+  };
