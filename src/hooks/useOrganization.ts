@@ -82,6 +82,49 @@ export const useOrganization = () => {
   }
 }
 
+export const useUnverifiedOrganization = () => {
+  const [hospitalsUnverified, setHospitalsUnverified] = useState<HospitalSummary[]>([])
+  const [loadingUnverified, setLoadingUnverified] = useState(true)
+  const [errorUnverified, setErrorUnverified] = useState<string | null>(null)
+
+  const fetchHospitalsUnverified = async () => {
+    try {
+      setLoadingUnverified(true)
+      setErrorUnverified(null)
+      
+      const response = await fetch('/api/organization/get-all-unverified')
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Failed to fetch unverified hospitals')
+      }
+
+      if (data.success) {
+        setHospitalsUnverified(data.data)
+      } else {
+        throw new Error(data.error || 'Failed to fetch unverified hospitals')
+      }
+    } catch (err: any) {
+      setErrorUnverified(err.message)
+      console.error('Error fetching unverified hospitals:', err)
+    } finally {
+      setLoadingUnverified(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchHospitalsUnverified()
+  }, [])
+
+  return {
+    hospitalsUnverified,
+    loadingUnverified,
+    errorUnverified,
+    refetchUnverified: fetchHospitalsUnverified
+  }
+}
+
+
 export const useHospitalDetail = (hospitalId: string | null) => {
   const [hospital, setHospital] = useState<HospitalDetail | null>(null)
   const [loading, setLoading] = useState(true)

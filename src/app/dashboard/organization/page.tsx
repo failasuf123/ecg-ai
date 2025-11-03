@@ -1,11 +1,12 @@
 // src/app/dashboard/organization/page.tsx
 'use client'
 
-import { useOrganization } from '@/hooks/useOrganization'
+import { useOrganization, useUnverifiedOrganization } from '@/hooks/useOrganization'
 import Link from 'next/link'
 
 export default function OrganizationListPage() {
   const { hospitals, loading, error, refetch } = useOrganization()
+  const { hospitalsUnverified, loadingUnverified, errorUnverified, refetchUnverified } = useUnverifiedOrganization()
 
   if (loading) {
     return (
@@ -13,7 +14,7 @@ export default function OrganizationListPage() {
         <div className="animate-pulse">
           <div className="h-8 bg-gray-200 rounded w-1/4 mb-4"></div>
           <div className="space-y-3">
-            {[1, 2, 3].map(i => (
+            {[1, 2, 3].map((i) => (
               <div key={i} className="h-20 bg-gray-200 rounded"></div>
             ))}
           </div>
@@ -42,10 +43,25 @@ export default function OrganizationListPage() {
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
+        <div className="flex flex-col gap-2 ">
+
         <h1 className="text-3xl font-bold text-gray-900">My Organizations</h1>
-        <span className="text-sm text-gray-500">
-          {hospitals.length} organization{hospitals.length !== 1 ? 's' : ''}
-        </span>
+
+          <span className="text-sm text-gray-500">
+            {hospitals.length} organization{hospitals.length !== 1 ? 's' : ''}
+          </span>
+        </div>
+
+        <div className="flex flex-row gap-2 items-center jusitify-center">
+          <div className="flex flex-col gap-1">
+            <Link href={"/dashboard/organization/unverified"}>
+              <div className="px-2 py-1 bg-red-800 text-white rounded-full items-center text-center cursor-pointer hover:blue-700">
+                {hospitalsUnverified.length} Unverified
+                </div>
+            </Link>
+            <div className="text-sm text-gray-500">* menunggu persetujuan admin</div>
+          </div>
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -69,13 +85,13 @@ export default function OrganizationListPage() {
                 </span>
               )}
             </div>
-            
-            <p className="text-sm text-gray-600 mb-2">
-              {hospital.address}
-            </p>
-            
+
+            <p className="text-sm text-gray-600 mb-2">{hospital.address}</p>
+
             <div className="flex items-center justify-between text-sm text-gray-500">
-              <span>{hospital.kabupaten}, {hospital.province}</span>
+              <span>
+                {hospital.kabupaten}, {hospital.province}
+              </span>
               <span className="capitalize">{hospital.user_role}</span>
             </div>
           </Link>
@@ -85,12 +101,26 @@ export default function OrganizationListPage() {
       {hospitals.length === 0 && (
         <div className="text-center py-12">
           <div className="text-gray-400 mb-4">
-            <svg className="mx-auto h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            <svg
+              className="mx-auto h-12 w-12"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1}
+                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+              />
             </svg>
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No organizations</h3>
-          <p className="text-gray-500">You haven't joined any organizations yet.</p>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">
+            No organizations
+          </h3>
+          <p className="text-gray-500">
+            You haven't joined any organizations yet.
+          </p>
         </div>
       )}
     </div>
