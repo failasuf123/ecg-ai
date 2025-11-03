@@ -5,17 +5,37 @@ import HospitalRegisterForm from '@/app/register-hospital/_components/HospitalRe
 import LoginRequiredModal from '@/components/LoginRequiredModal'
 
 export default function RegisterHospitalPage() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [isAuthenticated, setIsAuthenticated] = useState(true)
   const [showModal, setShowModal] = useState(false)
 
   useEffect(() => {
-    const hasToken = document.cookie.includes('access_token=')
-    setIsAuthenticated(hasToken)
-    if (!hasToken) setShowModal(true)
-  }, [])
+    const checkAuth = async () => {
+      try {
+        const res = await fetch('/api/auth/me', {
+          credentials: 'include', // penting agar cookie dikirim
+        });
+  
+        if (res.ok) {
+          setIsAuthenticated(true);
+          setShowModal(false);
+        } else {
+          setIsAuthenticated(false);
+          setShowModal(true);
+        }
+      } catch (err) {
+        setIsAuthenticated(false);
+        setShowModal(true);
+      }
+    };
+  
+    checkAuth();
+  }, []);
+  
 
   return (
-    <>
+    <div className="p-8">
+      <h1 className="text-2xl font-bold mb-6">Daftarkan Rumah Sakit Anda</h1>
+
       {isAuthenticated ? (
         <HospitalRegisterForm />
       ) : (
@@ -28,6 +48,6 @@ export default function RegisterHospitalPage() {
           }}
         />
       )}
-    </>
+    </div>
   )
 }
