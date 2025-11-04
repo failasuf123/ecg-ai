@@ -1,4 +1,4 @@
-// src/app/api/dashboard/recent-transactions/route.ts
+// src/app/api/dashboard/recent-transaction/route.ts
 import { NextResponse } from 'next/server'
 
 export async function GET(req: Request) {
