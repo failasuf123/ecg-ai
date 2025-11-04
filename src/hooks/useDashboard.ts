@@ -1,5 +1,5 @@
 // src/hooks/useDashboard.ts
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 
 interface DashboardSummary {
   user_name: string
@@ -20,21 +20,13 @@ interface RecentTransaction {
   access_type: string
 }
 
-interface ApiSuccessResponse<T> {
-  success: true
+interface ApiResponse<T> {
+  success: boolean
   data: T
   message?: string
+  detail?: string
   total_recent?: number
 }
-
-interface ApiErrorResponse {
-  success: false
-  message?: string
-  detail?: string
-  error?: string
-}
-
-type ApiResponse<T> = ApiSuccessResponse<T> | ApiErrorResponse
 
 interface DashboardState {
   summary: DashboardSummary | null
@@ -51,108 +43,127 @@ export const useDashboard = () => {
     error: null
   })
 
-  // Helper function untuk handle error response
-  const handleErrorResponse = (response: Response, result: any): string => {
-    if (result.detail) return result.detail
-    if (result.message) return result.message
-    if (result.error) return result.error
-    return `HTTP error! status: ${response.status}`
+  // Helper function untuk handle fetch dengan error handling yang robust
+  const fetchWithErrorHandling = async (url: string, errorMessage: string) => {
+    const response = await fetch(url)
+    
+    // Cek jika response bukan JSON
+    const contentType = response.headers.get('content-type')
+    if (!contentType || !contentType.includes('application/json')) {
+      const text = await response.text()
+      throw new Error(`Server returned non-JSON response: ${text.substring(0, 100)}`)
+    }
+    
+    const result: ApiResponse<any> = await response.json()
+
+    if (!response.ok) {
+      const errorDetail = result.detail || result.message || errorMessage
+      throw new Error(errorDetail)
+    }
+
+    if (!result.success) {
+      throw new Error(result.message || errorMessage)
+    }
+
+    return result.data
   }
 
   // Fetch dashboard summary
-  const fetchDashboardSummary = async (): Promise<DashboardSummary | null> => {
+  const fetchDashboardSummary = useCallback(async (): Promise<DashboardSummary | null> => {
     try {
-      setDashboardState(prev => ({ ...prev, loading: true, error: null }))
-
-      const response = await fetch('/api/dashboard/summary')
-      const result: ApiResponse<DashboardSummary> = await response.json()
-
-      if (!response.ok) {
-        const errorMessage = handleErrorResponse(response, result)
-        throw new Error(errorMessage)
-      }
-
-      if ('success' in result && result.success && 'data' in result) {
-        setDashboardState(prev => ({ ...prev, summary: result.data }))
-        return result.data
-      } else {
-        throw new Error('Invalid response format from server')
-      }
+      const data = await fetchWithErrorHandling(
+        '/api/dashboard/summary',
+        'Failed to fetch dashboard summary'
+      )
+      
+      setDashboardState(prev => ({ ...prev, summary: data }))
+      return data
     } catch (error: any) {
-      const errorMessage = error.message || 'Error fetching dashboard summary'
-      setDashboardState(prev => ({ ...prev, error: errorMessage }))
       console.error('Error in fetchDashboardSummary:', error)
-      return null
-    } finally {
-      setDashboardState(prev => ({ ...prev, loading: false }))
+      throw error // Re-throw agar bisa ditangani di fetchDashboardData
     }
-  }
+  }, [])
 
   // Fetch recent transactions
-  const fetchRecentTransactions = async (): Promise<RecentTransaction[] | null> => {
+  const fetchRecentTransactions = useCallback(async (): Promise<RecentTransaction[] | null> => {
     try {
-      setDashboardState(prev => ({ ...prev, loading: true, error: null }))
-
-      const response = await fetch('/api/dashboard/recent-transactions')
-      const result: ApiResponse<RecentTransaction[]> = await response.json()
-
-      if (!response.ok) {
-        const errorMessage = handleErrorResponse(response, result)
-        throw new Error(errorMessage)
-      }
-
-      if ('success' in result && result.success && 'data' in result) {
-        setDashboardState(prev => ({ ...prev, recentTransactions: result.data }))
-        return result.data
-      } else {
-        throw new Error('Invalid response format from server')
-      }
+      const data = await fetchWithErrorHandling(
+        '/api/dashboard/recent-transaction',
+        'Failed to fetch recent transactions'
+      )
+      
+      setDashboardState(prev => ({ ...prev, recentTransactions: data }))
+      return data
     } catch (error: any) {
-      const errorMessage = error.message || 'Error fetching recent transactions'
-      setDashboardState(prev => ({ ...prev, error: errorMessage }))
       console.error('Error in fetchRecentTransactions:', error)
-      return null
-    } finally {
-      setDashboardState(prev => ({ ...prev, loading: false }))
+      throw error // Re-throw agar bisa ditangani di fetchDashboardData
     }
-  }
+  }, [])
 
-  // Fetch all dashboard data
-  const fetchDashboardData = async (): Promise<{
-    summary: DashboardSummary | null
-    recentTransactions: RecentTransaction[] | null
-  }> => {
+  // Fetch all dashboard data dengan error handling per endpoint
+  const fetchDashboardData = useCallback(async (): Promise<void> => {
     try {
       setDashboardState(prev => ({ ...prev, loading: true, error: null }))
 
-      const [summary, transactions] = await Promise.all([
+      // Gunakan Promise.allSettled untuk handle error per endpoint tanpa menghentikan yang lain
+      const [summaryResult, transactionsResult] = await Promise.allSettled([
         fetchDashboardSummary(),
         fetchRecentTransactions()
       ])
 
-      return {
-        summary,
-        recentTransactions: transactions
+      const errors: string[] = []
+
+      // Handle summary result
+      if (summaryResult.status === 'fulfilled') {
+        setDashboardState(prev => ({ 
+          ...prev, 
+          summary: summaryResult.value 
+        }))
+      } else {
+        console.error('Summary fetch failed:', summaryResult.reason)
+        errors.push(`Summary: ${summaryResult.reason.message}`)
       }
+
+      // Handle transactions result
+      if (transactionsResult.status === 'fulfilled') {
+        setDashboardState(prev => ({ 
+          ...prev, 
+          recentTransactions: transactionsResult.value || [] 
+        }))
+      } else {
+        console.error('Transactions fetch failed:', transactionsResult.reason)
+        errors.push(`Transactions: ${transactionsResult.reason.message}`)
+      }
+
+      // Jika ada error, set error state
+      if (errors.length > 0) {
+        setDashboardState(prev => ({ 
+          ...prev, 
+          error: `Partial data loaded. Issues: ${errors.join('; ')}` 
+        }))
+      }
+
     } catch (error: any) {
       const errorMessage = error.message || 'Error fetching dashboard data'
-      setDashboardState(prev => ({ ...prev, error: errorMessage }))
+      setDashboardState(prev => ({ 
+        ...prev, 
+        error: errorMessage 
+      }))
       console.error('Error in fetchDashboardData:', error)
-      return { summary: null, recentTransactions: null }
     } finally {
       setDashboardState(prev => ({ ...prev, loading: false }))
     }
-  }
+  }, [fetchDashboardSummary, fetchRecentTransactions])
 
   // Clear error
-  const clearError = () => {
+  const clearError = useCallback(() => {
     setDashboardState(prev => ({ ...prev, error: null }))
-  }
+  }, [])
 
   // Refresh data
-  const refreshData = async () => {
+  const refreshData = useCallback(async () => {
     return await fetchDashboardData()
-  }
+  }, [fetchDashboardData])
 
   return {
     // State

@@ -13,14 +13,20 @@ export async function GET(req: Request) {
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
-    // Panggil backend API untuk mendapatkan dashboard summary
-    const res = await fetch(`${process.env.BACKEND_URL}/api/v1/transactions/dashboard/summary/`, {
+    // Pastikan endpoint summary juga benar
+    const res = await fetch(`${process.env.BACKEND_URL}/api/v1/users/dashboard/summary/`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${accessToken}`,
       },
     })
+
+    // Handle non-JSON responses
+    const contentType = res.headers.get('content-type')
+    if (!contentType || !contentType.includes('application/json')) {
+      throw new Error(`Expected JSON response but got: ${contentType}`)
+    }
 
     const data = await res.json()
 
@@ -40,7 +46,7 @@ export async function GET(req: Request) {
     console.error('Error fetching dashboard summary:', error)
     return NextResponse.json(
       { 
-        detail: 'Internal Server Error',
+        detail: error.message || 'Internal Server Error',
         success: false 
       }, 
       { status: 500 }
