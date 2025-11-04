@@ -5,6 +5,7 @@ import { useState } from 'react'
 import LeftNavbar from '@/components/NavigationBar/LeftNavbar'
 import FooterNavbar from '@/components/NavigationBar/FooterNavbar'
 import TransactionModal from '@/components/NavigationBar/TransactionModal'
+import Header from '@/components/NavigationBar/Header'
 
 export default function DashboardLayout({
   children,
@@ -35,9 +36,10 @@ export default function DashboardLayout({
       />
       
       <main className={`flex-1 transition-all duration-300 ${
-        isLeftNavbarCollapsed ? 'md:ml-16' : 'md:ml-24'
+        isLeftNavbarCollapsed ? 'md:ml-5' : 'md:ml-2'
       }`}>
-        <div className="p-6 pb-20 md:pb-6">
+        <Header/>
+        <div className="p-1 md:p-6 pb-20 md:pb-6">
           {children}
         </div>
       </main>
