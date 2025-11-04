@@ -1,15 +1,10 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import {
   FaArrowLeft,
-  FaUser,
-  FaHospital,
-  FaStethoscope,
   FaNotesMedical,
-  FaCalendarAlt,
-  FaIdCard,
   FaHeartbeat,
   FaClock,
   FaCheckCircle,
@@ -17,64 +12,9 @@ import {
   FaSpinner,
 } from 'react-icons/fa'
 import { useTransactionDetail } from '@/hooks/useTransaction'
-
-interface TransactionDetail {
-  id_ecg_transaction: string
-  patient: {
-    id_patient: string
-    name: string
-    no_medical_record: string
-    hospital?: string
-  }
-  hospital?: {
-    id_hospital: string
-    name: string
-    address?: string
-  }
-  hospital_name?: string
-  hospital_address?: string
-  nurse?: {
-    id_user: string
-    name: string
-    email: string
-  }
-  nurse_name?: string
-  nurse_email?: string
-  doctor?: {
-    id_user: string
-    name: string
-    email: string
-  }
-  doctor_name?: string
-  doctor_email?: string
-  is_hospital_request: boolean
-  is_referred: boolean
-  status: string
-  status_display: string
-  created_at: string
-  notes_nurse_to_doctor?: string
-  is_image_uploaded: boolean
-  is_ai_result_exist: boolean
-}
-
-interface AIResult {
-  id_ai_result: string
-  id_ai_model: string
-  ai_model_name: string
-  ai_model_version: string
-  result_json: string
-  confidence: number
-  result_narrative: string
-}
-
-interface ECGFile {
-  id_ecg_file: string
-  file_type: string
-  storage_path: string
-  content_type: string
-  file_size: string
-  created_at: string
-}
+import {UploadDropzone } from '@/utils/uploadthing'
+import SideInformation from './_components/SideInformation'
+import { AIResult, TransactionDetail, ECGFile } from '@/types/Transaction'
 
 export default function TransactionDetailPage() {
   const params = useParams()
@@ -86,6 +26,137 @@ export default function TransactionDetailPage() {
   const [aiResults, setAiResults] = useState<AIResult[]>([])
   const [ecgFiles, setEcgFiles] = useState<ECGFile[]>([])
   const [activeTab, setActiveTab] = useState<'info' | 'ecg' | 'results'>('info')
+
+  // Tambahkan state ini di dalam component
+  const [isCameraActive, setIsCameraActive] = useState(false)
+  const [capturedImage, setCapturedImage] = useState<string | null>(null)
+  const [isUploading, setIsUploading] = useState(false)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+
+  // Fungsi untuk mengaktifkan kamera
+  const startCamera = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }, // Gunakan kamera belakang
+      })
+
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+      }
+      setIsCameraActive(true)
+    } catch (error) {
+      console.error('Error accessing camera:', error)
+      alert(
+        'Tidak dapat mengakses kamera. Pastikan Anda memberikan izin akses kamera.',
+      )
+    }
+  }
+
+  // Fungsi untuk menonaktifkan kamera
+  const stopCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream
+      stream.getTracks().forEach((track) => track.stop())
+      videoRef.current.srcObject = null
+    }
+    setIsCameraActive(false)
+  }
+
+  // Fungsi untuk mengambil foto
+  const capturePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current
+      const canvas = canvasRef.current
+      const context = canvas.getContext('2d')
+
+      // Set canvas size sama dengan video
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+
+      // Gambar frame video ke canvas
+      context?.drawImage(video, 0, 0, canvas.width, canvas.height)
+
+      // Convert ke data URL
+      const imageDataUrl = canvas.toDataURL('image/jpeg')
+      setCapturedImage(imageDataUrl)
+      stopCamera()
+    }
+  }
+
+  // Fungsi untuk mengambil ulang foto
+  const retakePhoto = () => {
+    setCapturedImage(null)
+    startCamera()
+  }
+
+  // Fungsi untuk upload foto yang sudah diambil
+  const uploadCapturedImage = async () => {
+    if (!capturedImage) return
+
+    setIsUploading(true)
+    try {
+      // Convert data URL ke Blob
+      const response = await fetch(capturedImage)
+      const blob = await response.blob()
+
+      // Create File object dari Blob
+      const file = new File([blob], 'ecg-photo.jpg', { type: 'image/jpeg' })
+
+      // Upload ke UploadThing menggunakan fetch
+      const formData = new FormData()
+      formData.append('file', file)
+
+      const uploadResponse = await fetch('/api/uploadthing', {
+        method: 'POST',
+        body: formData,
+      })
+
+      const uploadResult = await uploadResponse.json()
+
+      if (uploadResult.success && uploadResult.data) {
+        // Simpan metadata ke backend kita
+        const saveResponse = await fetch('/api/transaction/upload-file', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transaction_id: id,
+            file_type: 'ECG_IMAGE',
+            storage_path: uploadResult.data.url,
+            content_type: 'image/jpeg',
+            file_size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
+          }),
+        })
+
+        const saveResult = await saveResponse.json()
+
+        if (saveResult.success) {
+          alert('Foto berhasil diupload!')
+          setCapturedImage(null)
+          loadTransactionDetail(id as string)
+        } else {
+          throw new Error(saveResult.message || 'Gagal menyimpan metadata')
+        }
+      } else {
+        throw new Error('Upload ke UploadThing gagal')
+      }
+    } catch (error: any) {
+      console.error('Upload error:', error)
+      alert(`Error: ${error.message}`)
+    } finally {
+      setIsUploading(false)
+    }
+  }
+
+  // Jangan lupa cleanup effect untuk kamera
+  useEffect(() => {
+    return () => {
+      if (videoRef.current && videoRef.current.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream
+        stream.getTracks().forEach((track) => track.stop())
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (id) {
@@ -228,16 +299,15 @@ export default function TransactionDetailPage() {
                     Detail Transaksi ECG
                   </h1>
                 </div>
-              <div className="flex items-center gap-3">
-                <span
-                  className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${getStatusColor(transaction.status)}`}
-                >
-                  {getStatusIcon(transaction.status)}
-                  {transaction.status_display}
-                </span>
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${getStatusColor(transaction.status)}`}
+                  >
+                    {getStatusIcon(transaction.status)}
+                    {transaction.status_display}
+                  </span>
+                </div>
               </div>
-              </div>
-
             </div>
           </div>
         </div>
@@ -357,62 +427,312 @@ export default function TransactionDetailPage() {
                           {ecgFiles.map((file: any) => (
                             <div
                               key={file.id_ecg_file}
-                              className="bg-white border rounded-lg p-3 sm:p-4"
+                              className="bg-white border border-gray-200 rounded-xl p-4 sm:p-6 hover:shadow-md transition-all duration-200"
                             >
-                              <div className="flex items-center justify-between mb-2">
-                                <h4 className="font-medium text-gray-900 text-sm sm:text-base">
-                                  {file.file_type}
-                                </h4>
-                                <span className="text-xs sm:text-sm text-gray-500">
+                              <div className="flex items-center justify-between mb-3">
+                                <div className="flex items-center gap-3">
+                                  <div className="p-2 bg-blue-50 rounded-lg">
+                                    <FaHeartbeat className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
+                                  </div>
+                                  <div>
+                                    <h4 className="font-semibold text-gray-900 text-sm sm:text-base">
+                                      {file.file_type || 'ECG File'}
+                                    </h4>
+                                    <p className="text-xs text-gray-500 mt-1">
+                                      {file.content_type}
+                                    </p>
+                                  </div>
+                                </div>
+                                <span className="text-xs sm:text-sm text-gray-500 bg-gray-100 px-2 py-1 rounded-full">
                                   {file.file_size}
                                 </span>
                               </div>
-                              <p className="text-xs sm:text-sm text-gray-600 mb-3">
-                                Uploaded:{' '}
+                              <p className="text-xs sm:text-sm text-gray-600 mb-4">
+                                📅 Uploaded:{' '}
                                 {new Date(file.created_at).toLocaleString(
                                   'id-ID',
                                 )}
                               </p>
                               <div className="flex gap-2">
-                                <button className="px-3 py-1 bg-blue-600 text-white text-xs sm:text-sm rounded hover:bg-blue-700 transition-colors">
-                                  Lihat
-                                </button>
-                                <button className="px-3 py-1 border border-gray-300 text-gray-700 text-xs sm:text-sm rounded hover:bg-gray-50 transition-colors">
-                                  Download
-                                </button>
+                                <a
+                                  href={file.storage_path}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="flex-1 px-3 py-2 bg-blue-600 text-white text-xs sm:text-sm rounded-lg hover:bg-blue-700 transition-colors font-medium text-center"
+                                >
+                                  👁️ Lihat File
+                                </a>
+                                <a
+                                  href={file.storage_path}
+                                  download
+                                  className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 text-xs sm:text-sm rounded-lg hover:bg-gray-50 transition-colors font-medium text-center"
+                                >
+                                  ⬇️ Download
+                                </a>
                               </div>
                             </div>
                           ))}
                         </div>
-                        <div className="border-t pt-4">
-                          <button className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm sm:text-base">
+                        <div className="border-t pt-6">
+                          <button className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl flex items-center gap-2 justify-center">
+                            <FaHeartbeat className="w-4 h-4" />
                             Upload File ECG Baru
                           </button>
                         </div>
                       </div>
                     ) : (
                       <div className="text-center py-8 sm:py-12">
-                        <FaHeartbeat className="w-12 h-12 sm:w-16 sm:h-16 text-gray-300 mx-auto mb-3 sm:mb-4" />
-                        <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">
-                          Upload Gambar ECG
-                        </h3>
-                        <p className="text-gray-600 text-sm sm:text-base mb-4 sm:mb-6">
-                          Belum ada file ECG yang diupload. Upload gambar ECG
-                          untuk memulai analisis AI.
-                        </p>
-                        <div className="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
-                          <button className="px-4 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm sm:text-base">
-                            Upload Gambar
-                          </button>
-                          <button className="px-4 sm:px-6 py-2 sm:py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium text-sm sm:text-base">
-                            Ambil Foto
-                          </button>
+                        {/* Header Section */}
+                        <div className="mb-6 sm:mb-8">
+                          <div className="inline-flex items-center gap-3 p-3 bg-blue-50 rounded-2xl mb-4">
+                            <div className="p-2 bg-white rounded-xl shadow-sm">
+                              <FaHeartbeat className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
+                            </div>
+                            <h3 className="text-xl sm:text-2xl font-bold text-gray-900">
+                              Upload Gambar ECG
+                            </h3>
+                          </div>
+                          <p className="text-gray-600 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+                            Belum ada file ECG yang diupload. Upload gambar ECG
+                            Anda untuk memulai analisis AI yang akurat dan
+                            cepat.
+                          </p>
+                        </div>
+
+                        {/* Upload Dropzone Section */}
+                        <div className="mb-6 sm:mb-8">
+                          <UploadDropzone
+                            className="border-3 border-dashed border-blue-200 bg-blue-50/50 rounded-2xl p-6 sm:p-8 hover:border-blue-300 hover:bg-blue-50 transition-all duration-300 ut-label:text-lg ut-label:font-semibold ut-label:text-gray-900 ut-button:bg-blue-600 ut-button:ut-readying:bg-blue-400 ut-button:ut-uploading:bg-blue-400 ut-button:hover:bg-blue-700"
+                            endpoint="imageUploader"
+                            onClientUploadComplete={async (res) => {
+                              console.log('Files: ', res)
+                              if (res && res.length > 0) {
+                                const uploadedFile = res[0]
+                                try {
+                                  const uploadResponse = await fetch(
+                                    '/api/transaction/upload-file',
+                                    {
+                                      method: 'POST',
+                                      headers: {
+                                        'Content-Type': 'application/json',
+                                      },
+                                      body: JSON.stringify({
+                                        transaction_id: id,
+                                        file_type: 'ECG_IMAGE',
+                                        storage_path: uploadedFile.url,
+                                        content_type: uploadedFile.type,
+                                        file_size: `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`,
+                                      }),
+                                    },
+                                  )
+
+                                  const uploadResult =
+                                    await uploadResponse.json()
+                                  if (uploadResult.success) {
+                                    alert('File berhasil diupload!')
+                                    loadTransactionDetail(id as string)
+                                  } else {
+                                    alert(`Gagal: ${uploadResult.message}`)
+                                  }
+                                } catch (error: any) {
+                                  alert(`Error: ${error.message}`)
+                                }
+                              }
+                            }}
+                            onUploadError={(error: Error) => {
+                              alert(`Upload Error: ${error.message}`)
+                            }}
+                            config={{
+                              mode: 'auto',
+                            }}
+                          />
+                        </div>
+
+                        {/* Divider */}
+                        <div className="relative my-8">
+                          <div className="absolute inset-0 flex items-center">
+                            <div className="w-full border-t border-gray-300"></div>
+                          </div>
+                          <div className="relative flex justify-center text-sm">
+                            <span className="px-4 bg-white text-gray-500">
+                              ATAU
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Camera Section */}
+                        <div className="space-y-6">
+                          {/* Camera Preview */}
+                          {capturedImage ? (
+                            <div className="space-y-4">
+                              <div className="bg-white rounded-2xl p-4 shadow-lg border">
+                                <h4 className="font-semibold text-gray-900 mb-3 text-center">
+                                  Preview Foto
+                                </h4>
+                                <div className="relative">
+                                  <img
+                                    src={capturedImage}
+                                    alt="Captured ECG"
+                                    className="w-full max-w-md mx-auto rounded-lg border-2 border-gray-200"
+                                  />
+                                  <button
+                                    onClick={() => setCapturedImage(null)}
+                                    className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                                <div className="flex gap-3 mt-4 justify-center">
+                                  <button
+                                    onClick={retakePhoto}
+                                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                                  >
+                                    Ambil Ulang
+                                  </button>
+                                  <button
+                                    onClick={uploadCapturedImage}
+                                    disabled={isUploading}
+                                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
+                                  >
+                                    {isUploading ? (
+                                      <>
+                                        <FaSpinner className="w-4 h-4 animate-spin" />
+                                        Mengupload...
+                                      </>
+                                    ) : (
+                                      <>📤 Upload Foto</>
+                                    )}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ) : (
+                            /* Camera Interface */
+                            <div className="bg-white rounded-2xl p-6 shadow-lg border">
+                              <div className="flex items-center gap-3 justify-center mb-4">
+                                <div className="p-2 bg-gray-800 rounded-lg">
+                                  <svg
+                                    className="w-6 h-6 text-white"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                                    />
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                                    />
+                                  </svg>
+                                </div>
+                                <h3 className="text-lg font-bold text-gray-900">
+                                  Ambil Foto dengan Kamera
+                                </h3>
+                              </div>
+
+                              {isCameraActive ? (
+                                <div className="space-y-4">
+                                  {/* Camera Feed */}
+                                  <div className="relative bg-black rounded-lg overflow-hidden">
+                                    <video
+                                      ref={videoRef}
+                                      autoPlay
+                                      playsInline
+                                      className="w-full h-64 object-cover"
+                                    />
+                                    <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2">
+                                      <button
+                                        onClick={capturePhoto}
+                                        className="w-16 h-16 bg-white rounded-full border-4 border-gray-300 hover:border-gray-400 transition-colors flex items-center justify-center"
+                                      >
+                                        <div className="w-12 h-12 bg-red-500 rounded-full"></div>
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex gap-3 justify-center">
+                                    <button
+                                      onClick={stopCamera}
+                                      className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                                    >
+                                      Tutup Kamera
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-center space-y-4">
+                                  <div className="bg-gray-100 rounded-lg p-8">
+                                    <svg
+                                      className="w-16 h-16 text-gray-400 mx-auto mb-4"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      viewBox="0 0 24 24"
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                                      />
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                                      />
+                                    </svg>
+                                    <p className="text-gray-600 mb-4">
+                                      Kamera siap digunakan
+                                    </p>
+                                  </div>
+                                  <button
+                                    onClick={startCamera}
+                                    className="px-6 py-3 bg-gradient-to-r from-gray-800 to-gray-900 text-white rounded-lg hover:from-gray-900 hover:to-black transition-all duration-200 font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl flex items-center gap-3 justify-center mx-auto"
+                                  >
+                                    <svg
+                                      className="w-5 h-5"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      viewBox="0 0 24 24"
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                                      />
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                                      />
+                                    </svg>
+                                    Buka Kamera
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Help Text */}
+                        <div className="mt-8 p-4 bg-gray-50 rounded-xl max-w-2xl mx-auto">
+                          <p className="text-xs text-gray-600 text-center">
+                            📷 Supported formats: JPG, PNG, PDF • 📏 Max file
+                            size: 4MB • ⚡ Upload cepat dan aman
+                          </p>
                         </div>
                       </div>
                     )}
                   </div>
                 )}
-
                 {activeTab === 'results' && (
                   <div>
                     {aiResults.length > 0 ? (
@@ -526,141 +846,7 @@ export default function TransactionDetailPage() {
           </div>
 
           {/* Sidebar - Now comes after main content on mobile */}
-          <div className="lg:col-span-1 order-2 lg:order-1">
-            <div className="bg-white rounded-2xl shadow-sm border p-4 sm:p-6 space-y-4 sm:space-y-6">
-              {/* Transaction Info */}
-              <div>
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
-                  <FaCalendarAlt className="w-4 h-4 sm:w-5 sm:h-5 text-blue-600" />
-                  Informasi Transaksi
-                </h3>
-                <div className="space-y-2 sm:space-y-3">
-                  <div>
-                    <p className="text-xs sm:text-sm text-gray-500">
-                      Tanggal Dibuat
-                    </p>
-                    <p className="text-gray-900 font-medium text-sm sm:text-base">
-                      {formatDate(transaction.created_at)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs sm:text-sm text-gray-500">
-                      Jenis Transaksi
-                    </p>
-                    <p className="text-gray-900 font-medium text-sm sm:text-base">
-                      {transaction.is_hospital_request
-                        ? 'Transaksi Rumah Sakit'
-                        : 'Transaksi Individu'}
-                    </p>
-                  </div>
-                  {transaction.is_referred && (
-                    <div>
-                      <p className="text-xs sm:text-sm text-gray-500">
-                        Rujukan
-                      </p>
-                      <p className="text-gray-900 font-medium text-sm sm:text-base">
-                        Dirujuk
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Patient Info */}
-              <div>
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
-                  <FaUser className="w-4 h-4 sm:w-5 sm:h-5 text-green-600" />
-                  Data Pasien
-                </h3>
-                <div className="space-y-2 sm:space-y-3">
-                  <div>
-                    <p className="text-xs sm:text-sm text-gray-500">
-                      Nama Pasien
-                    </p>
-                    <p className="text-gray-900 font-medium text-sm sm:text-base">
-                      {transaction.patient.name}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs sm:text-sm text-gray-500">
-                      No. Rekam Medis
-                    </p>
-                    <p className="text-gray-900 font-medium text-sm sm:text-base">
-                      {transaction.patient.no_medical_record}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Medical Staff */}
-              <div>
-                <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
-                  <FaStethoscope className="w-4 h-4 sm:w-5 sm:h-5 text-purple-600" />
-                  Tenaga Medis
-                </h3>
-                <div className="space-y-2 sm:space-y-3">
-                  {transaction.nurse_name && (
-                    <div>
-                      <p className="text-xs sm:text-sm text-gray-500">
-                        Perawat
-                      </p>
-                      <p className="text-gray-900 font-medium text-sm sm:text-base">
-                        {transaction.nurse_name}
-                      </p>
-                      {transaction.nurse_email && (
-                        <p className="text-xs sm:text-sm text-gray-500">
-                          {transaction.nurse_email}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                  {transaction.doctor_name && (
-                    <div>
-                      <p className="text-xs sm:text-sm text-gray-500">Dokter</p>
-                      <p className="text-gray-900 font-medium text-sm sm:text-base">
-                        {transaction.doctor_name}
-                      </p>
-                      {transaction.doctor_email && (
-                        <p className="text-xs sm:text-sm text-gray-500">
-                          {transaction.doctor_email}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Hospital Info */}
-              {transaction.hospital_name && (
-                <div>
-                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-3 sm:mb-4 flex items-center gap-2">
-                    <FaHospital className="w-4 h-4 sm:w-5 sm:h-5 text-red-600" />
-                    Rumah Sakit
-                  </h3>
-                  <div className="space-y-2 sm:space-y-3">
-                    <div>
-                      <p className="text-xs sm:text-sm text-gray-500">
-                        Nama Rumah Sakit
-                      </p>
-                      <p className="text-gray-900 font-medium text-sm sm:text-base">
-                        {transaction.hospital_name}
-                      </p>
-                    </div>
-                    {transaction.hospital_address && (
-                      <div>
-                        <p className="text-xs sm:text-sm text-gray-500">
-                          Alamat
-                        </p>
-                        <p className="text-gray-900 font-medium text-xs sm:text-sm">
-                          {transaction.hospital_address}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          <SideInformation transaction={transaction} />
         </div>
       </div>
     </div>

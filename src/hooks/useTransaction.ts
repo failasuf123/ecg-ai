@@ -97,6 +97,29 @@ interface TransactionDetail {
     detail?: string;
   }
 
+  interface ECGFileUploadRequest {
+    transaction_id: string;
+    file_type: string;
+    storage_path: string;
+    content_type: string;
+    file_size: string;
+  }
+  
+  interface ECGFileUploadResponse {
+    success: boolean;
+    message?: string;
+    data?: {
+      id_ecg_file: string;
+      file_type: string;
+      storage_path: string;
+      content_type: string;
+      file_size: string;
+      created_at: string;
+    };
+    detail?: string;
+    errors?: any;
+  }
+
 export const useTransaction = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -214,5 +237,46 @@ export const useTransactionDetail = () => {
       loading,
       error,
       getTransactionDetail,
+    };
+  };
+
+
+  export const useECGUpload = () => {
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const uploadECGFile = useCallback(async (uploadData: ECGFileUploadRequest): Promise<ECGFileUploadResponse> => {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        const response = await fetch('/api/transaction/upload-file', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(uploadData),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          const errorMessage = data.detail || data.message || 'Failed to upload file';
+          throw new Error(errorMessage);
+        }
+
+        return data;
+      } catch (err: any) {
+        setError(err.message);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    }, []);
+
+    return {
+      loading,
+      error,
+      uploadECGFile,
     };
   };
