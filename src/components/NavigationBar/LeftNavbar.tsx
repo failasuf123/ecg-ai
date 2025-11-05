@@ -8,7 +8,9 @@ import {
   FaExchangeAlt, 
   FaBuilding,
   FaChevronLeft,
-  FaChevronRight
+  FaChevronRight,
+  FaList,
+  FaPlus
 } from 'react-icons/fa'
 
 interface LeftNavbarProps {
@@ -30,29 +32,25 @@ export default function LeftNavbar({
       id: 'dashboard', 
       name: 'Dashboard', 
       icon: FaTachometerAlt, 
-      path: '/dashboard',
-      type: 'link' as const
+      path: '/dashboard'
     },
     { 
-      id: 'transaksi', 
-      name: 'Buat Transaksi', 
-      icon: FaExchangeAlt, 
-      type: 'modal' as const
+      id: 'all-transactions', 
+      name: 'Semua Transaksi', 
+      icon: FaList, 
+      path: '/dashboard/transactions'
     },
     { 
       id: 'organization', 
       name: 'Organization', 
       icon: FaBuilding, 
-      path: '/dashboard/organization',
-      type: 'link' as const
+      path: '/dashboard/organization'
     },
   ]
 
   const handleMenuClick = (item: typeof menuItems[0]) => {
-    if (item.type === 'link' && item.path) {
+    if (item.path) {
       router.push(item.path)
-    } else if (item.type === 'modal') {
-      onOpenTransactionModal()
     }
   }
 
@@ -62,44 +60,99 @@ export default function LeftNavbar({
 
   return (
     <div className={`
-      bg-white shadow-sm border-r border-blue-200 transition-all duration-300
+      bg-gradient-to-b from-white to-blue-50/30 shadow-lg border-r border-blue-100 transition-all duration-300
       ${isCollapsed ? 'w-16' : 'w-64'}
       hidden md:flex flex-col
     `}>
-      {/* Toggle Button */}
-      <div className="flex justify-end p-4 border-b border-blue-100">
+      {/* Header dengan Logo dan Toggle */}
+      <div className="flex items-center justify-between p-4 border-b border-blue-100 bg-white/80 backdrop-blur-sm">
+        {!isCollapsed && (
+          <div className="flex items-center space-x-2">
+            {/* <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center">
+              <FaExchangeAlt className="w-4 h-4 text-white" />
+            </div>
+            <span className="font-bold text-lg bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
+              FinApp
+            </span> */}
+          </div>
+        )}
         <button
           onClick={onToggle}
-          className="p-1 rounded-lg hover:bg-blue-50 text-blue-800 transition-colors duration-200"
+          className="p-2 rounded-xl bg-white border border-blue-200 shadow-sm hover:shadow-md hover:bg-blue-50 text-blue-700 transition-all duration-200"
         >
-          {isCollapsed ? <FaChevronRight className="w-4 h-4" /> : <FaChevronLeft className="w-4 h-4" />}
+          {isCollapsed ? <FaChevronRight className="w-3 h-3" /> : <FaChevronLeft className="w-3 h-3" />}
         </button>
       </div>
 
-      {/* Menu Items */}
+      {/* Buat Transaksi Button - Paling Atas */}
+      <div className="p-4 border-b border-blue-100 bg-white/50">
+        <button
+          onClick={onOpenTransactionModal}
+          className={`
+            w-full transition-all duration-300 font-semibold
+            ${isCollapsed 
+              ? 'aspect-square flex items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30' 
+              : 'flex items-center justify-center space-x-3 px-4 py-4 rounded-xl bg-gradient-to-br from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/30'
+            }
+          `}
+        >
+          {isCollapsed ? (
+            <FaPlus className="w-5 h-5 text-white" />
+          ) : (
+            <>
+              <FaPlus className="w-5 h-5 text-white" />
+              <span>Buat Transaksi</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Menu Items - PERBAIKAN DI SINI */}
       <nav className="flex-1 p-4 space-y-2">
         {menuItems.map((item) => {
           const Icon = item.icon
-          const isTransaksi = item.id === 'transaksi'
-          const active = item.type === 'link' ? isActive(item.path) : false
+          const active = isActive(item.path)
 
           return (
             <button
               key={item.id}
               onClick={() => handleMenuClick(item)}
               className={`
-                w-full flex items-center space-x-3 px-3 py-3 rounded-xl transition-all duration-200 font-medium
-                ${isTransaksi 
-                  ? 'bg-blue-800 text-white hover:bg-blue-900 shadow-lg shadow-blue-800/25' 
-                  : active
-                    ? 'bg-blue-100 text-blue-800 border border-blue-200'
-                    : 'text-gray-700 hover:bg-blue-50 hover:text-blue-800'
+                w-full flex items-center transition-all duration-200 font-medium group relative overflow-hidden
+                ${active
+                  ? 'bg-blue-100 text-blue-800 border border-blue-200 shadow-sm'
+                  : 'text-gray-600 hover:bg-white hover:text-blue-700 hover:shadow-md hover:border hover:border-blue-100'
                 }
-                ${isCollapsed ? 'justify-center' : ''}
+                ${isCollapsed 
+                  ? 'justify-center p-3 rounded-xl' 
+                  : 'space-x-3 px-3 py-3 rounded-xl'
+                }
               `}
             >
-              <Icon className={`w-5 h-5 ${isTransaksi ? 'text-white' : ''}`} />
-              {!isCollapsed && <span>{item.name}</span>}
+              {/* Active Indicator */}
+              {active && (
+                <div className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 bg-blue-600 rounded-r-full" />
+              )}
+              
+              {/* Icon - PERBAIKAN DI SINI */}
+              <Icon className={`
+                transition-colors duration-200 flex-shrink-0
+                ${active 
+                  ? 'text-blue-700' 
+                  : 'text-gray-500 group-hover:text-blue-600'
+                }
+                ${isCollapsed ? 'w-5 h-5' : 'w-5 h-5'}
+              `} />
+              
+              {/* Text - hanya muncul ketika tidak collapsed */}
+              {!isCollapsed && (
+                <span className="transition-all duration-200 whitespace-nowrap">
+                  {item.name}
+                </span>
+              )}
+
+              {/* Hover effect */}
+              <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
             </button>
           )
         })}
