@@ -99,8 +99,13 @@ class ValidationAPIService {
                 attachments = valData.attachments || [];
             }
 
+            const transaction = transactionData.transaction || null;
+            if (transaction) {
+                transaction.is_validated = validationData !== null;
+            }
+
             return {
-                transaction: transactionData.transaction || null,
+                transaction: transaction,
                 ai_results: transactionData.ai_results || [],
                 ecg_files: transactionData.ecg_files || [],
                 validation: validationData,
@@ -822,19 +827,6 @@ export default function ValidationDetailPage() {
                                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                                     placeholder="Enter your diagnosis and validation findings..."
                                 />
-                            </div>
-
-                            <div className="flex items-center">
-                                <input
-                                    type="checkbox"
-                                    id="isValidated"
-                                    checked={isValidated}
-                                    onChange={(e) => setIsValidated(e.target.checked)}
-                                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                                />
-                                <label htmlFor="isValidated" className="ml-2 block text-sm text-gray-900">
-                                    Mark as Validated
-                                </label>
                             </div>
 
                             <div>
