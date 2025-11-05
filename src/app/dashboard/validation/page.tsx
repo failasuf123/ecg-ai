@@ -26,7 +26,7 @@ export default function ValidationDashboardPage() {
     const fetchTransactions = async () => {
         try {
             setLoading(true);
-            const response = await fetch('http://localhost:8000/ecg-transaction/all');
+            const response = await fetch('http://localhost:8001/ecg-transaction/all');
 
             if (!response.ok) {
                 throw new Error('Failed to fetch transactions');

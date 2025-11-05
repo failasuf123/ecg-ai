@@ -64,7 +64,7 @@ export default function ValidationDetailsPage({ params }: { params: Promise<{ id
     const fetchTransactionDetails = async () => {
         try {
             setLoading(true);
-            const response = await fetch(`http://localhost:8000/ecg-transaction/${resolvedParams.id}`);
+            const response = await fetch(`http://localhost:8001/ecg-transaction/${resolvedParams.id}`);
 
             if (!response.ok) {
                 throw new Error('Failed to fetch transaction details');
@@ -86,7 +86,7 @@ export default function ValidationDetailsPage({ params }: { params: Promise<{ id
 
         try {
             // Step 1: Create validation record
-            const validationResponse = await fetch('http://localhost:8000/ecg-validation/create', {
+            const validationResponse = await fetch('http://localhost:8001/ecg-validation/create', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -114,7 +114,7 @@ export default function ValidationDetailsPage({ params }: { params: Promise<{ id
 
                     try {
                         const attachmentResponse = await fetch(
-                            `http://localhost:8000/ecg-validation/attachment/create?id_ecg_validation=${newValidationId}`,
+                            `http://localhost:8001/ecg-validation/attachment/create?id_ecg_validation=${newValidationId}`,
                             {
                                 method: 'POST',
                                 body: formData,
@@ -165,7 +165,7 @@ export default function ValidationDetailsPage({ params }: { params: Promise<{ id
 
         try {
             const response = await fetch(
-                `http://localhost:8000/ecg-validation/${data.validation.id_ecg_validation}`,
+                `http://localhost:8001/ecg-validation/${data.validation.id_ecg_validation}`,
                 {
                     method: 'DELETE',
                 }
@@ -189,7 +189,7 @@ export default function ValidationDetailsPage({ params }: { params: Promise<{ id
 
         try {
             const response = await fetch(
-                `http://localhost:8000/ecg-validation/attachment/${attachmentId}`,
+                `http://localhost:8001/ecg-validation/attachment/${attachmentId}`,
                 {
                     method: 'DELETE',
                 }
