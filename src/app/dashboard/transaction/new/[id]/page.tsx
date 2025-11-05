@@ -11,8 +11,13 @@ import {
   FaExclamationTriangle,
   FaSpinner,
 } from 'react-icons/fa'
+import { FaCloudUploadAlt, FaCamera } from 'react-icons/fa'
+
+// Import komponen baru
+import DocsUpload from './_components/DocsUpload'
+import DocsPhoto from './_components/DocsPhoto'
 import { useTransactionDetail } from '@/hooks/useTransaction'
-import {UploadDropzone } from '@/utils/uploadthing'
+import { UploadDropzone } from '@/utils/uploadthing'
 import SideInformation from './_components/SideInformation'
 import { AIResult, TransactionDetail, ECGFile } from '@/types/Transaction'
 
@@ -26,6 +31,8 @@ export default function TransactionDetailPage() {
   const [aiResults, setAiResults] = useState<AIResult[]>([])
   const [ecgFiles, setEcgFiles] = useState<ECGFile[]>([])
   const [activeTab, setActiveTab] = useState<'info' | 'ecg' | 'results'>('info')
+  // Tambahkan state ini setelah state lainnya
+  const [uploadMode, setUploadMode] = useState<'upload' | 'camera'>('upload')
 
   // Tambahkan state ini di dalam component
   const [isCameraActive, setIsCameraActive] = useState(false)
@@ -481,254 +488,225 @@ export default function TransactionDetailPage() {
                         </div>
                       </div>
                     ) : (
-                      <div className="text-center py-8 sm:py-12">
-                        {/* Header Section */}
-                        <div className="mb-6 sm:mb-8">
-                          <div className="inline-flex items-center gap-3 p-3 bg-blue-50 rounded-2xl mb-4">
-                            <div className="p-2 bg-white rounded-xl shadow-sm">
-                              <FaHeartbeat className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
-                            </div>
-                            <h3 className="text-xl sm:text-2xl font-bold text-gray-900">
-                              Upload Gambar ECG
-                            </h3>
+                      <div className="text-center py-2">
+                      
+                        {/* Switch Button */}
+                        <div className="flex items-center justify-center mb-3">
+                          <div className="bg-white rounded-2xl p-2 border inline-flex">
+                            <button
+                              onClick={() => setUploadMode('upload')}
+                              className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 flex items-center gap-2 ${
+                                uploadMode === 'upload'
+                                  ? 'bg-blue-600 text-white shadow-md'
+                                  : 'text-gray-600 hover:text-gray-800'
+                              }`}
+                            >
+                              <FaCloudUploadAlt className="w-4 h-4" />
+                              Upload File
+                            </button>
+                            <button
+                              onClick={() => setUploadMode('camera')}
+                              className={`px-6 py-3 rounded-xl font-semibold transition-all duration-200 flex items-center gap-2 ${
+                                uploadMode === 'camera'
+                                  ? 'bg-gray-800 text-white shadow-md'
+                                  : 'text-gray-600 hover:text-gray-800'
+                              }`}
+                            >
+                              <FaCamera className="w-4 h-4" />
+                              Ambil Foto
+                            </button>
                           </div>
-                          <p className="text-gray-600 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-                            Belum ada file ECG yang diupload. Upload gambar ECG
-                            Anda untuk memulai analisis AI yang akurat dan
-                            cepat.
-                          </p>
                         </div>
 
-                        {/* Upload Dropzone Section */}
-                        <div className="mb-6 sm:mb-8">
-                          <UploadDropzone
-                            className="border-3 border-dashed border-blue-200 bg-blue-50/50 rounded-2xl p-6 sm:p-8 hover:border-blue-300 hover:bg-blue-50 transition-all duration-300 ut-label:text-lg ut-label:font-semibold ut-label:text-gray-900 ut-button:bg-blue-600 ut-button:ut-readying:bg-blue-400 ut-button:ut-uploading:bg-blue-400 ut-button:hover:bg-blue-700"
-                            endpoint="imageUploader"
-                            onClientUploadComplete={async (res) => {
-                              console.log('Files: ', res)
-                              if (res && res.length > 0) {
-                                const uploadedFile = res[0]
-                                try {
-                                  const uploadResponse = await fetch(
-                                    '/api/transaction/upload-file',
-                                    {
-                                      method: 'POST',
-                                      headers: {
-                                        'Content-Type': 'application/json',
+                        {/* Tampilkan komponen berdasarkan mode */}
+                        {uploadMode === 'upload' ? (
+                          /* Upload Dropzone Section - TANPA PERUBAHAN */
+                          <div className="mb-6 sm:mb-8">
+                            <UploadDropzone
+                              className="border-3 border-dashed border-blue-200 bg-blue-50/50 rounded-2xl p-6 sm:p-8 hover:border-blue-300 hover:bg-blue-50 transition-all duration-300 ut-label:text-lg ut-label:font-semibold ut-label:text-gray-900 ut-button:bg-blue-600 ut-button:ut-readying:bg-blue-400 ut-button:ut-uploading:bg-blue-400 ut-button:hover:bg-blue-700"
+                              endpoint="imageUploader"
+                              onClientUploadComplete={async (res) => {
+                                console.log('Files: ', res)
+                                if (res && res.length > 0) {
+                                  const uploadedFile = res[0]
+                                  try {
+                                    const uploadResponse = await fetch(
+                                      '/api/transaction/upload-file',
+                                      {
+                                        method: 'POST',
+                                        headers: {
+                                          'Content-Type': 'application/json',
+                                        },
+                                        body: JSON.stringify({
+                                          transaction_id: id,
+                                          file_type: 'ECG_IMAGE',
+                                          storage_path: uploadedFile.url,
+                                          content_type: uploadedFile.type,
+                                          file_size: `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`,
+                                        }),
                                       },
-                                      body: JSON.stringify({
-                                        transaction_id: id,
-                                        file_type: 'ECG_IMAGE',
-                                        storage_path: uploadedFile.url,
-                                        content_type: uploadedFile.type,
-                                        file_size: `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`,
-                                      }),
-                                    },
-                                  )
+                                    )
 
-                                  const uploadResult =
-                                    await uploadResponse.json()
-                                  if (uploadResult.success) {
-                                    alert('File berhasil diupload!')
-                                    loadTransactionDetail(id as string)
-                                  } else {
-                                    alert(`Gagal: ${uploadResult.message}`)
+                                    const uploadResult =
+                                      await uploadResponse.json()
+                                    if (uploadResult.success) {
+                                      alert('File berhasil diupload!')
+                                      loadTransactionDetail(id as string)
+                                    } else {
+                                      alert(`Gagal: ${uploadResult.message}`)
+                                    }
+                                  } catch (error: any) {
+                                    alert(`Error: ${error.message}`)
                                   }
-                                } catch (error: any) {
-                                  alert(`Error: ${error.message}`)
                                 }
-                              }
-                            }}
-                            onUploadError={(error: Error) => {
-                              alert(`Upload Error: ${error.message}`)
-                            }}
-                            config={{
-                              mode: 'auto',
-                            }}
-                          />
-                        </div>
-
-                        {/* Divider */}
-                        <div className="relative my-8">
-                          <div className="absolute inset-0 flex items-center">
-                            <div className="w-full border-t border-gray-300"></div>
+                              }}
+                              onUploadError={(error: Error) => {
+                                alert(`Upload Error: ${error.message}`)
+                              }}
+                              config={{
+                                mode: 'auto',
+                              }}
+                            />
                           </div>
-                          <div className="relative flex justify-center text-sm">
-                            <span className="px-4 bg-white text-gray-500">
-                              ATAU
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Camera Section */}
-                        <div className="space-y-6">
-                          {/* Camera Preview */}
-                          {capturedImage ? (
-                            <div className="space-y-4">
-                              <div className="bg-white rounded-2xl p-4 shadow-lg border">
-                                <h4 className="font-semibold text-gray-900 mb-3 text-center">
-                                  Preview Foto
-                                </h4>
-                                <div className="relative">
-                                  <img
-                                    src={capturedImage}
-                                    alt="Captured ECG"
-                                    className="w-full max-w-md mx-auto rounded-lg border-2 border-gray-200"
-                                  />
-                                  <button
-                                    onClick={() => setCapturedImage(null)}
-                                    className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
-                                  >
-                                    ✕
-                                  </button>
-                                </div>
-                                <div className="flex gap-3 mt-4 justify-center">
-                                  <button
-                                    onClick={retakePhoto}
-                                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-                                  >
-                                    Ambil Ulang
-                                  </button>
-                                  <button
-                                    onClick={uploadCapturedImage}
-                                    disabled={isUploading}
-                                    className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
-                                  >
-                                    {isUploading ? (
-                                      <>
-                                        <FaSpinner className="w-4 h-4 animate-spin" />
-                                        Mengupload...
-                                      </>
-                                    ) : (
-                                      <>📤 Upload Foto</>
-                                    )}
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            /* Camera Interface */
-                            <div className="bg-white rounded-2xl p-6 shadow-lg border">
-                              <div className="flex items-center gap-3 justify-center mb-4">
-                                <div className="p-2 bg-gray-800 rounded-lg">
-                                  <svg
-                                    className="w-6 h-6 text-white"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                        ) : (
+                          /* Camera Section - TANPA PERUBAHAN */
+                          <div className="space-y-6">
+                            {capturedImage ? (
+                              <div className="space-y-4">
+                                <div className="bg-white rounded-2xl p-4 shadow-lg border">
+                                  <h4 className="font-semibold text-gray-900 mb-3 text-center">
+                                    Preview Foto
+                                  </h4>
+                                  <div className="relative">
+                                    <img
+                                      src={capturedImage}
+                                      alt="Captured ECG"
+                                      className="w-full max-w-md mx-auto rounded-lg border-2 border-gray-200"
                                     />
-                                    <path
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      strokeWidth={2}
-                                      d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-                                    />
-                                  </svg>
-                                </div>
-                                <h3 className="text-lg font-bold text-gray-900">
-                                  Ambil Foto dengan Kamera
-                                </h3>
-                              </div>
-
-                              {isCameraActive ? (
-                                <div className="space-y-4">
-                                  {/* Camera Feed */}
-                                  <div className="relative bg-black rounded-lg overflow-hidden">
-                                    <video
-                                      ref={videoRef}
-                                      autoPlay
-                                      playsInline
-                                      className="w-full h-64 object-cover"
-                                    />
-                                    <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2">
-                                      <button
-                                        onClick={capturePhoto}
-                                        className="w-16 h-16 bg-white rounded-full border-4 border-gray-300 hover:border-gray-400 transition-colors flex items-center justify-center"
-                                      >
-                                        <div className="w-12 h-12 bg-red-500 rounded-full"></div>
-                                      </button>
-                                    </div>
-                                  </div>
-
-                                  <div className="flex gap-3 justify-center">
                                     <button
-                                      onClick={stopCamera}
+                                      onClick={() => setCapturedImage(null)}
+                                      className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                  <div className="flex gap-3 mt-4 justify-center">
+                                    <button
+                                      onClick={retakePhoto}
                                       className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
                                     >
-                                      Tutup Kamera
+                                      Ambil Ulang
+                                    </button>
+                                    <button
+                                      onClick={uploadCapturedImage}
+                                      disabled={isUploading}
+                                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
+                                    >
+                                      {isUploading ? (
+                                        <>
+                                          <FaSpinner className="w-4 h-4 animate-spin" />
+                                          Mengupload...
+                                        </>
+                                      ) : (
+                                        <>📤 Upload Foto</>
+                                      )}
                                     </button>
                                   </div>
                                 </div>
-                              ) : (
-                                <div className="text-center space-y-4">
-                                  <div className="bg-gray-100 rounded-lg p-8">
-                                    <svg
-                                      className="w-16 h-16 text-gray-400 mx-auto mb-4"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      viewBox="0 0 24 24"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-                                      />
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-                                      />
-                                    </svg>
-                                    <p className="text-gray-600 mb-4">
-                                      Kamera siap digunakan
-                                    </p>
-                                  </div>
-                                  <button
-                                    onClick={startCamera}
-                                    className="px-6 py-3 bg-gradient-to-r from-gray-800 to-gray-900 text-white rounded-lg hover:from-gray-900 hover:to-black transition-all duration-200 font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl flex items-center gap-3 justify-center mx-auto"
-                                  >
-                                    <svg
-                                      className="w-5 h-5"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      viewBox="0 0 24 24"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-                                      />
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-                                      />
-                                    </svg>
-                                    Buka Kamera
-                                  </button>
+                              </div>
+                            ) : (
+                              <div className="bg-white rounded-2xl p-6 shadow-lg border">
+                                <div className="flex items-center gap-3 justify-center mb-4">
+                                
+                     
                                 </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
 
-                        {/* Help Text */}
-                        <div className="mt-8 p-4 bg-gray-50 rounded-xl max-w-2xl mx-auto">
-                          <p className="text-xs text-gray-600 text-center">
-                            📷 Supported formats: JPG, PNG, PDF • 📏 Max file
-                            size: 4MB • ⚡ Upload cepat dan aman
-                          </p>
-                        </div>
+                                {isCameraActive ? (
+                                  <div className="space-y-4">
+                                    {/* Camera Feed */}
+                                    <div className="relative bg-black rounded-lg overflow-hidden">
+                                      <video
+                                        ref={videoRef}
+                                        autoPlay
+                                        playsInline
+                                        className="w-full h-64 object-cover"
+                                      />
+                                      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2">
+                                        <button
+                                          onClick={capturePhoto}
+                                          className="w-16 h-16 bg-white rounded-full border-4 border-gray-300 hover:border-gray-400 transition-colors flex items-center justify-center"
+                                        >
+                                          <div className="w-12 h-12 bg-red-500 rounded-full"></div>
+                                        </button>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex gap-3 justify-center">
+                                      <button
+                                        onClick={stopCamera}
+                                        className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
+                                      >
+                                        Tutup Kamera
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="text-center space-y-4">
+                                    <div className="bg-gray-100 rounded-lg p-8">
+                                      <svg
+                                        className="w-16 h-16 text-gray-400 mx-auto mb-4"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                                        />
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                                        />
+                                      </svg>
+                                      <p className="text-gray-600 mb-4">
+                                        Kamera siap digunakan
+                                      </p>
+                                    </div>
+                                    <button
+                                      onClick={startCamera}
+                                      className="px-6 py-3 bg-gradient-to-r from-gray-800 to-gray-900 text-white rounded-lg hover:from-gray-900 hover:to-black transition-all duration-200 font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl flex items-center gap-3 justify-center mx-auto"
+                                    >
+                                      <svg
+                                        className="w-5 h-5"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
+                                        />
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
+                                        />
+                                      </svg>
+                                      Buka Kamera
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>

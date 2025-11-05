@@ -68,12 +68,12 @@ export default function LeftNavbar({
       <div className="flex items-center justify-between p-4 border-b border-blue-100 bg-white/80 backdrop-blur-sm">
         {!isCollapsed && (
           <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center">
+            {/* <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center">
               <FaExchangeAlt className="w-4 h-4 text-white" />
             </div>
             <span className="font-bold text-lg bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
               FinApp
-            </span>
+            </span> */}
           </div>
         )}
         <button
@@ -107,7 +107,7 @@ export default function LeftNavbar({
         </button>
       </div>
 
-      {/* Menu Items */}
+      {/* Menu Items - PERBAIKAN DI SINI */}
       <nav className="flex-1 p-4 space-y-2">
         {menuItems.map((item) => {
           const Icon = item.icon
@@ -118,12 +118,15 @@ export default function LeftNavbar({
               key={item.id}
               onClick={() => handleMenuClick(item)}
               className={`
-                w-full flex items-center space-x-3 px-3 py-3 rounded-xl transition-all duration-200 font-medium group relative overflow-hidden
+                w-full flex items-center transition-all duration-200 font-medium group relative overflow-hidden
                 ${active
                   ? 'bg-blue-100 text-blue-800 border border-blue-200 shadow-sm'
                   : 'text-gray-600 hover:bg-white hover:text-blue-700 hover:shadow-md hover:border hover:border-blue-100'
                 }
-                ${isCollapsed ? 'justify-center' : ''}
+                ${isCollapsed 
+                  ? 'justify-center p-3 rounded-xl' 
+                  : 'space-x-3 px-3 py-3 rounded-xl'
+                }
               `}
             >
               {/* Active Indicator */}
@@ -131,13 +134,21 @@ export default function LeftNavbar({
                 <div className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 bg-blue-600 rounded-r-full" />
               )}
               
+              {/* Icon - PERBAIKAN DI SINI */}
               <Icon className={`
-                w-5 h-5 transition-colors duration-200
-                ${active ? 'text-blue-700' : 'text-gray-500 group-hover:text-blue-600'}
+                transition-colors duration-200 flex-shrink-0
+                ${active 
+                  ? 'text-blue-700' 
+                  : 'text-gray-500 group-hover:text-blue-600'
+                }
+                ${isCollapsed ? 'w-5 h-5' : 'w-5 h-5'}
               `} />
               
+              {/* Text - hanya muncul ketika tidak collapsed */}
               {!isCollapsed && (
-                <span className="transition-all duration-200">{item.name}</span>
+                <span className="transition-all duration-200 whitespace-nowrap">
+                  {item.name}
+                </span>
               )}
 
               {/* Hover effect */}
@@ -146,21 +157,6 @@ export default function LeftNavbar({
           )
         })}
       </nav>
-
-      {/* Footer dengan User Info (opsional) */}
-      {!isCollapsed && (
-        <div className="p-4 border-t border-blue-100 bg-white/50 mt-auto">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-gray-400 to-gray-600 rounded-full flex items-center justify-center">
-              <span className="text-white text-sm font-bold">U</span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">User Name</p>
-              <p className="text-xs text-gray-500 truncate">user@example.com</p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }
