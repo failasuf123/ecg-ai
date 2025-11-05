@@ -164,6 +164,32 @@ export default function TransactionDetailPage() {
     }
   }, [id])
 
+  const processAIPrediction = async (fileUrl: string, transactionId: string) => {
+    try {
+      const response = await fetch('/api/transaction/ai-predict', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          file_url: fileUrl,
+          transaction_id: transactionId,
+        }),
+      })
+
+      const result = await response.json()
+      if (result.success) {
+        alert('Prediksi AI berhasil diproses!')
+        loadTransactionDetail(transactionId)
+      } else {
+        throw new Error(result.message || 'Gagal memproses prediksi AI')
+      }
+    } catch (error: any) {
+      console.error('AI Prediction error:', error)
+      alert(`Error: ${error.message}`)
+    }
+  }
+
   const loadTransactionDetail = async (transactionId: string) => {
     try {
       const result = await getTransactionDetail(transactionId)
@@ -531,6 +557,7 @@ export default function TransactionDetailPage() {
                                   if (uploadResult.success) {
                                     alert('File berhasil diupload!')
                                     loadTransactionDetail(id as string)
+                                    processAIPrediction(uploadResult.data.storage_path, id as string)
                                   } else {
                                     alert(`Gagal: ${uploadResult.message}`)
                                   }
@@ -746,7 +773,7 @@ export default function TransactionDetailPage() {
                             className="bg-white border rounded-lg p-4 sm:p-6"
                           >
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 sm:mb-4">
-                              <div className="mb-2 sm:mb-0">
+                              {/* <div className="mb-2 sm:mb-0">
                                 <h4 className="font-semibold text-gray-900 text-sm sm:text-base">
                                   {result.ai_model_name} v
                                   {result.ai_model_version}
@@ -754,7 +781,7 @@ export default function TransactionDetailPage() {
                                 <p className="text-xs sm:text-sm text-gray-500">
                                   Model AI
                                 </p>
-                              </div>
+                              </div> */}
                               <div className="sm:text-right">
                                 <div className="flex items-center gap-2">
                                   <span
