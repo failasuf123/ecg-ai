@@ -3,14 +3,14 @@
 
 import { useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
-import { 
-  FaTachometerAlt, 
-  FaExchangeAlt, 
+import {
+  FaTachometerAlt,
+  FaExchangeAlt,
   FaBuilding,
   FaChevronLeft,
   FaChevronRight,
   FaList,
-  FaPlus
+  FaPlus, FaCheckSquare
 } from 'react-icons/fa'
 
 interface LeftNavbarProps {
@@ -45,6 +45,12 @@ export default function LeftNavbar({
       name: 'Organization', 
       icon: FaBuilding, 
       path: '/dashboard/organization'
+    },
+    {
+      id: 'validation',
+      name: 'Validation',
+      icon: FaCheckSquare,
+      path: '/dashboard/validation'
     },
   ]
 
