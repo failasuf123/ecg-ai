@@ -1,8 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from "next/navigation";
 
 export default function HospitalRegisterForm() {
+  const router = useRouter();
   const [formData, setFormData] = useState({
     name: '',
     system_url: '',
@@ -46,6 +48,10 @@ export default function HospitalRegisterForm() {
         province: '',
         phone_number: '',
       })
+
+      setTimeout(() => {
+        router.push("/dashboard/organization/unverified");
+      }, 1000);
     } catch (err: any) {
       setMessage(err.message)
     } finally {
