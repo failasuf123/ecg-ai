@@ -41,6 +41,11 @@ export default function TransactionDetailPage() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
+  useEffect(() => {
+    console.log("********************")
+    console.log(aiResults)
+  },[aiResults])
+
   // Fungsi untuk mengaktifkan kamera
   const startCamera = async () => {
     try {

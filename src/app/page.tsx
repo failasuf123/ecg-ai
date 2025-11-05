@@ -3,6 +3,7 @@
 import SignInButton from '@/components/SignInButton'
 import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 
 interface User {
   name?: string
@@ -68,12 +69,18 @@ export default function Page() {
                 <span className="font-medium text-gray-700">
                   {user.name || user.username || user.email}
                 </span>
-                <button
+
+                <Link href="/dashboard">
+                  <div className="px-3 py-2 text-center bg-gray-800 text-white rounded-lg ml-4 cursor-pointer hover:bg-gray-700 ">
+                    Dashboard
+                  </div>
+                </Link>
+                {/* <button
                   onClick={handleLogout}
                   className="text-sm text-red-600 hover:underline ml-2"
                 >
                   Logout
-                </button>
+                </button> */}
               </div>
             ) : (
               <>
@@ -87,26 +94,23 @@ export default function Page() {
       <main>
         {/* ===== Hero Section ===== */}
         <section className="bg-blue-800 text-white">
-          <div className="container mx-auto px-6 py-24 text-center">
-            <h1 className="text-4xl md:text-5xl font-extrabold mb-4">
-              Deteksi Dini Gagal Jantung. Didukung AI.
-            </h1>
-            <p className="text-lg md:text-xl text-blue-100 max-w-3xl mx-auto mb-8">
-              Transformasikan Elektrokardiogram (EKG) standar Anda menjadi alat
-              skrining penurunan Fraksi Ejeksi Ventrikel Kiri (LVEF &le;40%)
-              yang akurat, cepat, dan terjangkau.
-            </p>
-            {/* Menggunakan tag <a> standar untuk pratinjau, 
-                ganti dengan <Link> Next.js jika diperlukan */}
-            <a
-              href="/register-hospital"
-              onClick={(e) => e.preventDefault()} // Mencegah navigasi di pratinjau
-              className="bg-white text-blue-800 font-bold py-3 px-8 rounded-full text-lg hover:bg-gray-100 transition duration-300 shadow-lg"
-            >
-              Daftar Rumah Sakit
-            </a>
-          </div>
-        </section>
+  <div className="container mx-auto px-6 py-24 text-center">
+    <h1 className="text-4xl md:text-5xl font-extrabold mb-4">
+      Deteksi Dini Gagal Jantung. Didukung AI.
+    </h1>
+    <p className="text-lg md:text-xl text-blue-100 max-w-3xl mx-auto mb-8">
+      Transformasikan Elektrokardiogram (EKG) standar Anda menjadi alat
+      skrining penurunan Fraksi Ejeksi Ventrikel Kiri (LVEF ≤40%)
+      yang akurat, cepat, dan terjangkau.
+    </p>
+
+    <Link href="/register-hospital">
+      <div className="inline-block bg-white text-blue-800 font-bold py-3 px-8 rounded-full text-lg hover:bg-gray-100 transition duration-300 shadow-lg">
+        Daftar Rumah Sakit
+      </div>
+    </Link>
+  </div>
+</section>
 
         {/* ===== Problem Section ===== */}
         <section className="py-20 bg-white">
