@@ -1,81 +1,3 @@
-// /src/components/SignInButton.tsx
-// 'use client';
-
-// import { useRouter } from 'next/navigation';
-// import { useState } from 'react';
-// import { GoogleLogin } from '@react-oauth/google';
-
-// export default function SignInButton() {
-//   const router = useRouter();
-//   const [isLoading, setIsLoading] = useState(false);
-
-//   const handleSuccess = async (credentialResponse: any) => {
-//     setIsLoading(true);
-    
-//     try {
-//       console.log('Google auth success:', credentialResponse);
-
-//       // credentialResponse.credential adalah id_token yang dibutuhkan backend
-//       if (!credentialResponse.credential) {
-//         throw new Error('No credential received from Google');
-//       }
-
-//       const signInResponse = await fetch('/api/signin', {
-//         method: 'POST',
-//         headers: {
-//           'Content-Type': 'application/json',
-//         },
-//         body: JSON.stringify({ 
-//           id_token: credentialResponse.credential  // Ini id_token, bukan access_token
-//         }),
-//       });
-
-//       const data = await signInResponse.json();
-
-//       if (signInResponse.ok) {
-//         if (data.is_profile_complete) {
-//           router.push('/dashboard');
-//         } else {
-//           router.push('/complete-profile');
-//         }
-//       } else {
-//         console.error('Backend authentication failed:', data.error);
-//         alert(`Authentication failed: ${data.error}`);
-//       }
-//     } catch (error) {
-//       console.error('Sign in error:', error);
-//       alert('Sign in error occurred. Please try again.');
-//     } finally {
-//       setIsLoading(false);
-//     }
-//   };
-
-//   return (
-//     <div className="flex flex-col items-center gap-4">
-//       <GoogleLogin
-//         onSuccess={handleSuccess}
-//         onError={() => {
-//           console.error('Google Login Failed');
-//           setIsLoading(false);
-//         }}
-//         useOneTap={false}
-//         shape="rectangular"
-//         size="large"
-//         width={250}
-//         text="continue_with"
-//       />
-      
-//       {isLoading && (
-//         <div className="text-sm text-gray-500 flex items-center gap-2">
-//           <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin" />
-//           Processing...
-//         </div>
-//       )}
-//     </div>
-//   );
-// }
-
-// /src/components/SignInButton.tsx
 'use client'
 
 import { GoogleLogin } from '@react-oauth/google'
@@ -105,9 +27,7 @@ export default function SignInButton({ onLoginSuccess }: SignInButtonProps) {
         throw new Error(errData.error || 'Sign-in failed')
       }
 
-      // ✅ Beri tahu parent bahwa login berhasil
       onLoginSuccess?.()
-
     } catch (err) {
       console.error('Sign in error:', err)
       alert('Login gagal. Silakan coba lagi.')
@@ -117,23 +37,50 @@ export default function SignInButton({ onLoginSuccess }: SignInButtonProps) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-2">
-      <GoogleLogin
-        onSuccess={handleSuccess}
-        onError={() => console.error('Google Login Failed')}
-        useOneTap={false}
-        shape="rectangular"
-        size="large"
-        width={250}
-        text="continue_with"
-      />
+    <div className="flex flex-col items-center gap-4 w-full max-w-xs mx-auto">
+      
+      {/* Google Button dengan Loading State */}
+      <div className="relative w-full">
+        {isLoading ? (
+          // Loading State - Replace Google Button
+          <button 
+            disabled
+            className="w-full py-3 px-4 bg-gray-100 border border-gray-300 rounded-lg shadow-sm transition-all duration-200 flex items-center justify-center gap-3 cursor-not-allowed"
+          >
+            <div className="flex items-center justify-center gap-3">
+              <div className="w-6 h-6 border-3 border-gray-400 border-t-blue-500 rounded-full animate-spin" />
+              <span className="text-gray-700 font-medium text-sm">Memproses login...</span>
+            </div>
+          </button>
+        ) : (
+          // Normal Google Button
+          <GoogleLogin
+            onSuccess={handleSuccess}
+            onError={() => console.error('Google Login Failed')}
+            useOneTap={false}
+            shape="rectangular"
+            size="large"
+            width="100%"
+            text="continue_with"
+            theme="filled_blue"
+            logo_alignment="center"
+          />
+        )}
+      </div>
 
+      {/* Loading Indicator di bawah button */}
       {isLoading && (
-        <div className="text-sm text-gray-500 flex items-center gap-2">
-          <div className="w-4 h-4 border-2 border-gray-300 border-t-blue-500 rounded-full animate-spin" />
-          Processing...
+        <div className="flex items-center justify-center gap-2 animate-pulse">
+          <div className="flex space-x-1">
+            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+            <div className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+          </div>
+        
         </div>
       )}
+
+
     </div>
   )
 }
