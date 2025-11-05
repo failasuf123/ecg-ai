@@ -40,12 +40,19 @@ interface TransactionDetail {
   
  export interface AIResult {
     id_ai_result: string
-    id_ai_model: string
-    ai_model_name: string
-    ai_model_version: string
-    result_json: string
+    id_ecg_transaction: string
+    // id_ai_model: string
+    // ai_model_name: string
+    // ai_model_version: string
+    result_json: ResultJSON
     confidence: number
     result_narrative: string
+  }
+
+  export interface ResultJSON {
+    confidence: number
+    predicted_class: number
+    url: string
   }
   
  export interface ECGFile {
