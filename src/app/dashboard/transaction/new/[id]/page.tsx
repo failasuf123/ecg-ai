@@ -41,6 +41,11 @@ export default function TransactionDetailPage() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
+  useEffect(() => {
+    console.log("********************")
+    console.log(aiResults)
+  },[aiResults])
+
   // Fungsi untuk mengaktifkan kamera
   const startCamera = async () => {
     try {
@@ -185,6 +190,8 @@ export default function TransactionDetailPage() {
       })
 
       const result = await response.json()
+
+      console.log(result)
       if (result.success) {
         alert('Prediksi AI berhasil diproses!')
         loadTransactionDetail(transactionId)
