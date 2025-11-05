@@ -39,6 +39,7 @@ interface Validation {
     diagnosis: string;
     is_validated: boolean;
     created_at: string;
+    is_correct: boolean;
 }
 
 interface Attachment {
@@ -123,7 +124,8 @@ class ValidationAPIService {
     async createValidation(
         transactionId: string,
         diagnosis: string,
-        isValidated: boolean
+        isValidated: boolean,
+        isCorrect: boolean
     ): Promise<{ message: string; data: Validation }> {
         const response = await fetch(
             `${this.baseURL}/ecg-validation/create`,
@@ -134,6 +136,7 @@ class ValidationAPIService {
                     id_ecg_transaction: transactionId,
                     diagnosis,
                     is_validated: isValidated,
+                    isCorrect: isCorrect
                 }),
             }
         );
@@ -326,6 +329,7 @@ export default function ValidationDetailPage() {
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [diagnosis, setDiagnosis] = useState('');
     const [isValidated, setIsValidated] = useState(false);
+    const [isCorrect, setIsCorrect] = useState(false);
     const [attachmentFiles, setAttachmentFiles] = useState<File[]>([]);
     const [submitting, setSubmitting] = useState(false);
 
@@ -382,7 +386,8 @@ export default function ValidationDetailPage() {
             const validationResult = await apiService.createValidation(
                 transaction.id_ecg_transaction,
                 diagnosis,
-                isValidated
+                isValidated,
+                isCorrect,
             );
             const newValidationId = validationResult.data.id_ecg_validation;
 
@@ -410,6 +415,7 @@ export default function ValidationDetailPage() {
             setShowCreateForm(false);
             setDiagnosis('');
             setIsValidated(false);
+            setIsCorrect(false);
             setAttachmentFiles([]);
 
             alert('Validation created successfully!');
@@ -590,6 +596,8 @@ export default function ValidationDetailPage() {
                                     {transaction.is_referred ? 'Yes' : 'No'}
                                 </p>
                             </div>
+
+
                             {transaction.notes_nurse_to_doctor && (
                                 <div className="md:col-span-2">
                                     <label className="text-sm font-medium text-gray-500">
@@ -722,6 +730,22 @@ export default function ValidationDetailPage() {
                                         )}
                                     </p>
                                 </div>
+                                <div>
+                                    <label className="text-sm font-medium text-gray-500">
+                                        Is Correct
+                                    </label>
+                                    <p className="text-sm">
+                                        {validation.is_correct ? (
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                                ✓ Correct
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                                ✗ Not Correct
+                                            </span>
+                                        )}
+                                    </p>
+                                </div>
                                 <div className="md:col-span-2">
                                     <label className="text-sm font-medium text-gray-500">
                                         Diagnosis / Validation Results
@@ -848,6 +872,19 @@ export default function ValidationDetailPage() {
                                         {attachmentFiles.map((f) => f.name).join(', ')}
                                     </p>
                                 )}
+                            </div>
+
+                            <div className="flex items-center">
+                                <input
+                                    type="checkbox"
+                                    id="isCorrect"
+                                    checked={isCorrect}
+                                    onChange={(e) => setIsCorrect(e.target.checked)}
+                                    className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
+                                />
+                                <label htmlFor="isCorrect" className="ml-2 block text-sm text-gray-900">
+                                    AI Result is Correct
+                                </label>
                             </div>
 
                             <div className="flex space-x-3">
