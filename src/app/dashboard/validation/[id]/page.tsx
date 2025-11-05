@@ -568,14 +568,14 @@ export default function ValidationDetailPage() {
                                     {transaction.id_ecg_transaction}
                                 </p>
                             </div>
-                            <div>
-                                <label className="text-sm font-medium text-gray-500">
-                                    Patient Name
-                                </label>
-                                <p className="text-sm text-gray-900">
-                                    {transaction.patient_name || 'Unknown'}
-                                </p>
-                            </div>
+                            {/*<div>*/}
+                            {/*    <label className="text-sm font-medium text-gray-500">*/}
+                            {/*        Patient Name*/}
+                            {/*    </label>*/}
+                            {/*    <p className="text-sm text-gray-900">*/}
+                            {/*        {transaction.patient_name || 'Unknown'}*/}
+                            {/*    </p>*/}
+                            {/*</div>*/}
                             <div>
                                 <label className="text-sm font-medium text-gray-500">
                                     Created At
