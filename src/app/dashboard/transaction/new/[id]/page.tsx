@@ -180,22 +180,35 @@ export default function TransactionDetailPage() {
     try {
       const response = await fetch('/api/transaction/ai-predict', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           file_url: fileUrl,
           transaction_id: transactionId,
         }),
       })
 
-      const result = await response.json()
+      // ✅ Log HTTP status and response text
+      console.log('AI Predict → HTTP status:', response.status)
+      const rawText = await response.text()
+      console.log('AI Predict → raw response:', rawText)
 
-      console.log(result)
+      // Try parsing JSON manually
+      let result
+      try {
+        result = JSON.parse(rawText)
+      } catch (err) {
+        console.error('❌ Failed to parse JSON:', err)
+        throw new Error(`Invalid JSON: ${rawText}`)
+      }
+
+      // ✅ Now log the parsed object
+      console.log('AI Predict → parsed result:', result)
+
       if (result.success) {
         alert('Prediksi AI berhasil diproses!')
         loadTransactionDetail(transactionId)
       } else {
+        console.error('AI Predict → Backend returned unsuccessful result:', result)
         throw new Error(result.message || 'Gagal memproses prediksi AI')
       }
     } catch (error: any) {
@@ -203,6 +216,7 @@ export default function TransactionDetailPage() {
       alert(`Error: ${error.message}`)
     }
   }
+
 
   const loadTransactionDetail = async (transactionId: string) => {
     try {
@@ -771,15 +785,15 @@ export default function TransactionDetailPage() {
                                 <div className="flex items-center gap-2">
                                   <span
                                     className={`px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${
-                                      result.confidence >= 8
+                                      result.confidence >= 0.8
                                         ? 'bg-green-100 text-green-800'
-                                        : result.confidence >= 6
+                                        : result.confidence >= 0.6
                                           ? 'bg-yellow-100 text-yellow-800'
                                           : 'bg-red-100 text-red-800'
                                     }`}
                                   >
                                     Confidence:{' '}
-                                    {(result.confidence * 10).toFixed(1)}%
+                                    {(result.confidence * 100).toFixed(2)}%
                                   </span>
                                 </div>
                               </div>
@@ -799,13 +813,11 @@ export default function TransactionDetailPage() {
                                 Data Lengkap
                               </p>
                               <div className="bg-gray-900 text-green-400 rounded-lg p-3 sm:p-4 font-mono text-xs sm:text-sm overflow-x-auto">
-                                <pre>
-                                  {JSON.stringify(
-                                    JSON.parse(result.result_json),
-                                    null,
-                                    2,
-                                  )}
-                                </pre>
+                                <div className="flex flex-col gap-2">
+                                  <div>Confidence: {result.result_json.confidence}</div>
+                                  <div>Predicted Class: {result.result_json.predicted_class} {result.result_json.predicted_class === 0 ? '(Normal EF)' : '(Reduced EF)'}</div>
+                                  <div>URL: {result.result_json.url}</div>
+                                </div>
                               </div>
                             </div>
                           </div>

@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-
 export async function POST(req: Request) {
   try {
     // Extract access token dari cookie
@@ -53,33 +52,24 @@ export async function POST(req: Request) {
 
     // Jika response tidak ok, return error
     if (res.ok) {
-      return NextResponse.json(
-        {
-          success: true, // ← tambahkan field success
-          message: data.message,
-          data: data,
-        },
-        { status: res.status },
-      )
+      return NextResponse.json({
+        success: true,  // ← tambahkan field success
+        message: data.message,
+        data: data
+      }, { status: res.status })
     } else {
-      return NextResponse.json(
-        {
-          success: false, // ← tambahkan field success
-          message:
-            data.message || data.detail || 'Failed to process AI prediction',
-          errors: data.errors || null,
-        },
-        { status: res.status },
-      )
+      return NextResponse.json({
+        success: false,  // ← tambahkan field success  
+        message: data.message || data.detail || 'Failed to process AI prediction',
+        errors: data.errors || null,
+      }, { status: res.status })
     }
+    
   } catch (error: any) {
     console.error('Error in making AI prediction:', error)
-    return NextResponse.json(
-      {
-        success: false,
-        detail: 'Internal Server Error',
-      },
-      { status: 500 },
-    )
+    return NextResponse.json({
+      success: false,
+      detail: 'Internal Server Error'
+    }, { status: 500 })
   }
 }
