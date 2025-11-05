@@ -1,14 +1,15 @@
 // src/hooks/useDashboard.ts
 import { useState, useEffect, useCallback } from 'react'
 
-interface DashboardSummary {
+// Interfaces
+export interface DashboardSummary {
   user_name: string
   today_transactions_count: number
   last_30_days_transactions_count: number
   assigned_transactions_count: number
 }
 
-interface RecentTransaction {
+export interface RecentTransaction {
   id_ecg_transaction: string
   patient_name: string
   hospital_name: string | null
@@ -35,6 +36,30 @@ interface DashboardState {
   error: string | null
 }
 
+interface AllTransactionsState {
+  transactions: RecentTransaction[]
+  loading: boolean
+  error: string | null
+  totalCount: number
+}
+
+interface AllTransactionsResponse {
+  success: boolean
+  data: RecentTransaction[]
+  message?: string
+  detail?: string
+  total_count?: number
+}
+
+// Helper function untuk extract error message dari PromiseSettledResult
+const getErrorMessage = (result: PromiseSettledResult<any>): string => {
+  if (result.status === 'rejected') {
+    return result.reason?.message || 'Unknown error occurred'
+  }
+  return ''
+}
+
+// Main Dashboard Hook
 export const useDashboard = () => {
   const [dashboardState, setDashboardState] = useState<DashboardState>({
     summary: null,
@@ -80,7 +105,7 @@ export const useDashboard = () => {
       return data
     } catch (error: any) {
       console.error('Error in fetchDashboardSummary:', error)
-      throw error // Re-throw agar bisa ditangani di fetchDashboardData
+      throw error
     }
   }, [])
 
@@ -96,7 +121,7 @@ export const useDashboard = () => {
       return data
     } catch (error: any) {
       console.error('Error in fetchRecentTransactions:', error)
-      throw error // Re-throw agar bisa ditangani di fetchDashboardData
+      throw error
     }
   }, [])
 
@@ -105,7 +130,6 @@ export const useDashboard = () => {
     try {
       setDashboardState(prev => ({ ...prev, loading: true, error: null }))
 
-      // Gunakan Promise.allSettled untuk handle error per endpoint tanpa menghentikan yang lain
       const [summaryResult, transactionsResult] = await Promise.allSettled([
         fetchDashboardSummary(),
         fetchRecentTransactions()
@@ -121,7 +145,7 @@ export const useDashboard = () => {
         }))
       } else {
         console.error('Summary fetch failed:', summaryResult.reason)
-        errors.push(`Summary: ${summaryResult.reason.message}`)
+        errors.push(`Summary: ${getErrorMessage(summaryResult)}`)
       }
 
       // Handle transactions result
@@ -132,7 +156,7 @@ export const useDashboard = () => {
         }))
       } else {
         console.error('Transactions fetch failed:', transactionsResult.reason)
-        errors.push(`Transactions: ${transactionsResult.reason.message}`)
+        errors.push(`Transactions: ${getErrorMessage(transactionsResult)}`)
       }
 
       // Jika ada error, set error state
@@ -181,5 +205,90 @@ export const useDashboard = () => {
   }
 }
 
-// Export types untuk digunakan di komponen lain
-export type { DashboardSummary, RecentTransaction }
+// All Transactions Hook
+export const useAllTransactions = () => {
+  const [state, setState] = useState<AllTransactionsState>({
+    transactions: [],
+    loading: false,
+    error: null,
+    totalCount: 0
+  })
+
+  // Helper function untuk handle fetch dengan error handling yang robust
+  const fetchWithErrorHandling = async (url: string, errorMessage: string) => {
+    const response = await fetch(url)
+    
+    // Cek jika response bukan JSON
+    const contentType = response.headers.get('content-type')
+    if (!contentType || !contentType.includes('application/json')) {
+      const text = await response.text()
+      throw new Error(`Server returned non-JSON response: ${text.substring(0, 100)}`)
+    }
+    
+    const result: AllTransactionsResponse = await response.json()
+
+    if (!response.ok) {
+      const errorDetail = result.detail || result.message || errorMessage
+      throw new Error(errorDetail)
+    }
+
+    if (!result.success) {
+      throw new Error(result.message || errorMessage)
+    }
+
+    return result
+  }
+
+  // Fetch all transactions
+  const fetchAllTransactions = useCallback(async (): Promise<void> => {
+    try {
+      setState(prev => ({ ...prev, loading: true, error: null }))
+
+      const result = await fetchWithErrorHandling(
+        '/api/dashboard/all-transaction',
+        'Failed to fetch all transactions'
+      )
+      
+      setState({
+        transactions: result.data || [],
+        loading: false,
+        error: null,
+        totalCount: result.total_count || result.data?.length || 0
+      })
+    } catch (error: any) {
+      console.error('Error in fetchAllTransactions:', error)
+      setState(prev => ({
+        ...prev,
+        loading: false,
+        error: error.message || 'Failed to fetch transactions'
+      }))
+    }
+  }, [])
+
+  // Refresh data
+  const refetch = useCallback(async () => {
+    return await fetchAllTransactions()
+  }, [fetchAllTransactions])
+
+  // Clear error
+  const clearError = useCallback(() => {
+    setState(prev => ({ ...prev, error: null }))
+  }, [])
+
+  useEffect(() => {
+    fetchAllTransactions()
+  }, [fetchAllTransactions])
+
+  return {
+    // State
+    transactions: state.transactions,
+    loading: state.loading,
+    error: state.error,
+    totalCount: state.totalCount,
+    
+    // Methods
+    fetchAllTransactions,
+    refetch,
+    clearError
+  }
+}

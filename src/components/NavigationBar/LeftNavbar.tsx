@@ -38,7 +38,7 @@ export default function LeftNavbar({
       id: 'all-transactions', 
       name: 'Semua Transaksi', 
       icon: FaList, 
-      path: '/dashboard/transactions'
+      path: '/dashboard/transaction'
     },
     { 
       id: 'organization', 
