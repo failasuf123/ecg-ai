@@ -51,12 +51,11 @@ interface Attachment {
     created_at: string;
 }
 
-interface ValidationDetailsResponse {
-    id_ecg_validation: string;
+interface PageData {
     transaction: Transaction | null;
     ai_results: AIResult[];
     ecg_files: ECGFile[];
-    validation: Validation;
+    validation: Validation | null;
     attachments: Attachment[];
 }
 
@@ -64,9 +63,7 @@ interface ValidationDetailsResponse {
 // API SERVICE - BLACK BOX WRAPPER
 // ============================================================================
 
-/**
- * ValidationAPIService - Encapsulates all API communication
- */
+
 class ValidationAPIService {
     private baseURL: string;
 
@@ -74,38 +71,45 @@ class ValidationAPIService {
         this.baseURL = baseURL;
     }
 
-    /**
-     * Fetch Transaction details
-     */
-    async getTransactionDetails(transactionID: string): Promise<ValidationDetailsResponse> {
-        const response = await fetch(
-            `${this.baseURL}/ecg-transaction/${transactionID}`,
-            { method: 'GET' }
-        );
+    async getPageData(transactionId: string): Promise<PageData> {
+        try {
+            const transactionResponse = await fetch(
+                `${this.baseURL}/ecg-transaction/${transactionId}`,
+                { method: 'GET' }
+            );
 
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.detail || `Failed to fetch validation details: ${response.status}`);
+            if (!transactionResponse.ok) {
+                throw new Error(`Failed to fetch transaction: ${transactionResponse.status}`);
+            }
+
+            const transactionData = await transactionResponse.json();
+
+            // Step 2: Try to get validation data
+            const validationResponse = await fetch(
+                `${this.baseURL}/ecg-validation/${transactionId}`,
+                { method: 'GET' }
+            );
+
+            let validationData = null;
+            let attachments: Attachment[] = [];
+
+            if (validationResponse.ok) {
+                const valData = await validationResponse.json();
+                validationData = valData.validation || null;
+                attachments = valData.attachments || [];
+            }
+
+            return {
+                transaction: transactionData.transaction || null,
+                ai_results: transactionData.ai_results || [],
+                ecg_files: transactionData.ecg_files || [],
+                validation: validationData,
+                attachments: attachments
+            };
+        } catch (error) {
+            console.error('Error fetching page data:', error);
+            throw error;
         }
-
-        return response.json();
-    }
-
-    /**
-     * Fetch complete validation details
-     */
-    async getValidationDetails(transactionID: string): Promise<ValidationDetailsResponse> {
-        const response = await fetch(
-            `${this.baseURL}/ecg-validation/${transactionID}`,
-            { method: 'GET' }
-        );
-
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.detail || `Failed to fetch validation details: ${response.status}`);
-        }
-
-        return response.json();
     }
 
     /**
@@ -146,6 +150,7 @@ class ValidationAPIService {
     ): Promise<{ success: boolean; fileName: string }> {
         const formData = new FormData();
         formData.append('file', file);
+        formData.append('filename', file.name);
 
         try {
             const response = await fetch(
@@ -195,22 +200,6 @@ class ValidationAPIService {
             throw new Error('Failed to delete attachment');
         }
     }
-
-    /**
-     * Get all transactions (for the list view)
-     */
-    async getAllTransactions(): Promise<{ count: number; data: Transaction[] }> {
-        const response = await fetch(
-            `${this.baseURL}/ecg-transaction/all`,
-            { method: 'GET' }
-        );
-
-        if (!response.ok) {
-            throw new Error('Failed to fetch transactions');
-        }
-
-        return response.json();
-    }
 }
 
 // ============================================================================
@@ -237,50 +226,50 @@ const formatFileSize = (bytes: number): string => {
 };
 
 const getFileIcon = (fileType: string): JSX.Element => {
-    const lowerType = fileType.toLowerCase();
+    const lowerType = fileType.toLowerCase().replace('.', '');
 
     if (['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(lowerType)) {
         return (
-            <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            <svg className="w-6 h-6 text-purple-500" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M2 6a2 2 0 012-2h6a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
             </svg>
         );
     }
 
     if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(lowerType)) {
         return (
-            <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            <svg className="w-6 h-6 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
             </svg>
         );
     }
 
     if (lowerType === 'pdf') {
         return (
-            <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            <svg className="w-6 h-6 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
             </svg>
         );
     }
 
     return (
-        <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        <svg className="w-6 h-6 text-gray-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clipRule="evenodd" />
         </svg>
     );
 };
 
 const renderAttachmentPreview = (attachment: Attachment): JSX.Element | null => {
-    const lowerType = attachment.file_type.toLowerCase();
+    const lowerType = attachment.file_type.toLowerCase().replace('.', '');
 
     if (['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(lowerType)) {
         return (
             <video
-                src={attachment.file_url}
                 controls
                 className="w-full rounded-md"
-                style={{ maxHeight: '300px' }}
+                style={{ maxHeight: '400px' }}
             >
+                <source src={attachment.file_url} type={`video/${lowerType}`} />
                 Your browser does not support the video tag.
             </video>
         );
@@ -324,7 +313,7 @@ export default function ValidationDetailPage() {
     const [apiService] = useState(() => new ValidationAPIService());
 
     // State management
-    const [data, setData] = useState<ValidationDetailsResponse | null>(null);
+    const [data, setData] = useState<PageData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -343,38 +332,26 @@ export default function ValidationDetailPage() {
     const attachments = data?.attachments || [];
 
     // ========================================================================
-    // DATA FETCHING - Uses our black box API service
+    // DATA FETCHING - SIMPLIFIED to single call
     // ========================================================================
 
-    const fetchValidationDetails = async () => {
+    const fetchData = async () => {
         try {
             setLoading(true);
             setError(null);
-            const response = await apiService.getValidationDetails(transactionId);
-            setData(response);
+            const pageData = await apiService.getPageData(transactionId);
+            setData(pageData);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'An error occurred');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const fetchTransactionDetails = async () => {
-        try {
-            setLoading(true);
-            setError(null);
-            const response = await apiService.getTransactionDetails(transactionId);
-            setData(response);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : 'An error occurred');
+            setError(err instanceof Error ? err.message : 'Failed to load data');
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        fetchTransactionDetails();
-        fetchValidationDetails();
+        if (transactionId) {
+            fetchData();
+        }
     }, [transactionId]);
 
     // ========================================================================
@@ -424,7 +401,7 @@ export default function ValidationDetailPage() {
             }
 
             // Step 3: Refresh data and reset form
-            await fetchValidationDetails();
+            await fetchData();
             setShowCreateForm(false);
             setDiagnosis('');
             setIsValidated(false);
@@ -451,7 +428,7 @@ export default function ValidationDetailPage() {
 
         try {
             await apiService.deleteValidation(validation.id_ecg_validation);
-            await fetchValidationDetails();
+            await fetchData();
             alert('Validation deleted successfully!');
         } catch (err) {
             alert(err instanceof Error ? err.message : 'Failed to delete validation');
@@ -465,7 +442,7 @@ export default function ValidationDetailPage() {
 
         try {
             await apiService.deleteAttachment(attachmentId);
-            await fetchValidationDetails();
+            await fetchData();
             alert('Attachment deleted successfully!');
         } catch (err) {
             alert(err instanceof Error ? err.message : 'Failed to delete attachment');
@@ -508,30 +485,28 @@ export default function ValidationDetailPage() {
     if (error) {
         return (
             <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-                <div className="bg-white rounded-lg shadow-lg p-8 max-w-md">
-                    <div className="text-center">
-                        <svg
-                            className="w-16 h-16 text-red-500 mx-auto mb-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                            />
-                        </svg>
-                        <h2 className="text-2xl font-bold text-gray-900 mb-2">Error</h2>
-                        <p className="text-gray-600 mb-6">{error}</p>
-                        <button
-                            onClick={fetchValidationDetails}
-                            className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700"
-                        >
-                            Retry
-                        </button>
-                    </div>
+                <div className="text-center">
+                    <svg
+                        className="w-16 h-16 text-red-500 mx-auto mb-4"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                    </svg>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Error Loading Data</h2>
+                    <p className="text-gray-600 mb-4">{error}</p>
+                    <button
+                        onClick={() => router.push('/dashboard/validation')}
+                        className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700"
+                    >
+                        Back to Dashboard
+                    </button>
                 </div>
             </div>
         );
@@ -613,7 +588,7 @@ export default function ValidationDetailPage() {
                             {transaction.notes_nurse_to_doctor && (
                                 <div className="md:col-span-2">
                                     <label className="text-sm font-medium text-gray-500">
-                                        Notes (Nurse to Doctor)
+                                        Nurse Notes
                                     </label>
                                     <p className="text-sm text-gray-900 mt-1">
                                         {transaction.notes_nurse_to_doctor}
@@ -634,28 +609,17 @@ export default function ValidationDetailPage() {
                                     key={result.id_ai_result}
                                     className="border border-gray-200 rounded-lg p-4"
                                 >
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    <div className="flex justify-between items-center">
                                         <div>
-                                            <label className="text-sm font-medium text-gray-500">
-                                                Predicted Class
-                                            </label>
-                                            <p className="text-sm text-gray-900 font-semibold">
-                                                {result.predicted_class}
+                                            <p className="font-medium text-gray-900">
+                                                Predicted Class: {result.predicted_class}
+                                            </p>
+                                            <p className="text-sm text-gray-600">
+                                                Confidence: {(result.confidence * 100).toFixed(2)}%
                                             </p>
                                         </div>
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-500">
-                                                Confidence
-                                            </label>
-                                            <p className="text-sm text-gray-900">
-                                                {(result.confidence * 100).toFixed(2)}%
-                                            </p>
-                                        </div>
-                                        <div>
-                                            <label className="text-sm font-medium text-gray-500">
-                                                Created At
-                                            </label>
-                                            <p className="text-sm text-gray-900">
+                                        <div className="text-right">
+                                            <p className="text-xs text-gray-500">
                                                 {formatDate(result.created_at)}
                                             </p>
                                         </div>
@@ -669,8 +633,10 @@ export default function ValidationDetailPage() {
                 {/* ECG Files */}
                 {ecgFiles.length > 0 && (
                     <div className="bg-white shadow-sm rounded-lg p-6 mb-6">
-                        <h2 className="text-xl font-semibold text-gray-900 mb-4">ECG Files</h2>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                            ECG Files ({ecgFiles.length})
+                        </h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             {ecgFiles.map((file) => (
                                 <div
                                     key={file.id_ecg_file}
@@ -774,9 +740,9 @@ export default function ValidationDetailPage() {
                                                 className="border border-gray-200 rounded-lg p-4"
                                             >
                                                 <div className="flex items-start justify-between mb-3">
-                                                    <div className="flex items-center space-x-3">
+                                                    <div className="flex items-center">
                                                         {getFileIcon(attachment.file_type)}
-                                                        <div>
+                                                        <div className="ml-3">
                                                             <p className="text-sm font-medium text-gray-900">
                                                                 {attachment.file_name}
                                                             </p>
@@ -808,9 +774,6 @@ export default function ValidationDetailPage() {
                                                         </button>
                                                     </div>
                                                 </div>
-
-                                                {/* Preview */}
-                                                {renderAttachmentPreview(attachment)}
                                             </div>
                                         ))}
                                     </div>
@@ -854,26 +817,23 @@ export default function ValidationDetailPage() {
                                     id="diagnosis"
                                     value={diagnosis}
                                     onChange={(e) => setDiagnosis(e.target.value)}
-                                    rows={4}
+                                    rows={6}
                                     required
                                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                    placeholder="Enter detailed diagnosis and validation results..."
+                                    placeholder="Enter your diagnosis and validation findings..."
                                 />
                             </div>
 
                             <div className="flex items-center">
                                 <input
-                                    id="is_validated"
                                     type="checkbox"
+                                    id="isValidated"
                                     checked={isValidated}
                                     onChange={(e) => setIsValidated(e.target.checked)}
                                     className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
                                 />
-                                <label
-                                    htmlFor="is_validated"
-                                    className="ml-2 block text-sm text-gray-700"
-                                >
-                                    AI results are correct (mark as validated)
+                                <label htmlFor="isValidated" className="ml-2 block text-sm text-gray-900">
+                                    Mark as Validated
                                 </label>
                             </div>
 
@@ -884,12 +844,7 @@ export default function ValidationDetailPage() {
                                 >
                                     Validation Attachments (Optional)
                                 </label>
-                                <p className="text-xs text-gray-500 mb-2">
-                                    Upload videos, images, PDFs, or other files as validation
-                                    evidence. You can select multiple files.
-                                </p>
                                 <input
-                                    id="attachments"
                                     type="file"
                                     multiple
                                     onChange={handleFileChange}
