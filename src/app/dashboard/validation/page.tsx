@@ -13,6 +13,8 @@ interface Transaction {
 
 type FilterType = 'all' | 'validated' | 'unvalidated';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8001';
+
 export default function ValidationDashboardPage() {
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [loading, setLoading] = useState(true);
@@ -26,7 +28,7 @@ export default function ValidationDashboardPage() {
     const fetchTransactions = async () => {
         try {
             setLoading(true);
-            const response = await fetch('http://localhost:8001/ecg-transaction/all');
+            const response = await fetch(`${API_BASE_URL}/ecg-transaction/all`);
 
             if (!response.ok) {
                 throw new Error('Failed to fetch transactions');

@@ -3,6 +3,8 @@
 import {JSX, useEffect, useState} from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8001';
+
 // ============================================================================
 // TYPE DEFINITIONS - Our internal primitives
 // ============================================================================
@@ -68,7 +70,7 @@ interface PageData {
 class ValidationAPIService {
     private baseURL: string;
 
-    constructor(baseURL: string = 'http://localhost:8001') {
+    constructor(baseURL: string = API_BASE_URL) {
         this.baseURL = baseURL;
     }
 
