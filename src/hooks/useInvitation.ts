@@ -1,3 +1,4 @@
+// src/hooks/useInvitation.ts
 import { useState, useEffect, useCallback } from 'react'
 import { HospitalInvitation, PendingInvitation, CreateInvitationRequest, AcceptInvitationRequest, InvitationResponse } from '@/types/Invitation'
 

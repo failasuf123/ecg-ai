@@ -1,6 +1,7 @@
 // src/app/dashboard/organization/page.tsx
 'use client'
 
+import InvitationButtonWithModal from '@/components/Invitation/InvitationButtonWithModal'
 import { useOrganization, useUnverifiedOrganization } from '@/hooks/useOrganization'
 import Link from 'next/link'
 
@@ -50,6 +51,11 @@ export default function OrganizationListPage() {
           <span className="text-sm text-gray-500">
             {hospitals.length} organization{hospitals.length !== 1 ? 's' : ''}
           </span>
+        </div>
+
+        <div className="flex flex-row gap-2 items-center jusitify-center">
+          <InvitationButtonWithModal/>
+
         </div>
 
         <div className="flex flex-row gap-2 items-center jusitify-center">

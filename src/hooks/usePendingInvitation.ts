@@ -1,3 +1,4 @@
+// src/hooks/usePendingInvitation.ts
 import { useState, useEffect, useCallback } from 'react'
 import { PendingInvitation, AcceptInvitationRequest, InvitationResponse } from '@/types/Invitation'
 
