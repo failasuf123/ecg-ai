@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import {
   FaArrowLeft,
@@ -12,211 +12,107 @@ import {
   FaSpinner,
 } from 'react-icons/fa'
 import { FaCloudUploadAlt, FaCamera } from 'react-icons/fa'
-
-// Import komponen baru
-import DocsUpload from './_components/DocsUpload'
-import DocsPhoto from './_components/DocsPhoto'
-import { useTransactionDetail } from '@/hooks/useTransaction'
-import { UploadDropzone } from '@/utils/uploadthing'
+import { useTransactionDetail, useECGUpload } from '@/hooks/useTransaction'
+import { UploadDropzone, useUploadThing } from '@/utils/uploadthing'
 import SideInformation from './_components/SideInformation'
 import { AIResult, TransactionDetail, ECGFile } from '@/types/Transaction'
+import CameraUpload from './_components/CameraUpload'
 
 export default function TransactionDetailPage() {
   const params = useParams()
   const router = useRouter()
   const { id } = params
   const { loading, error, getTransactionDetail } = useTransactionDetail()
+  const { uploadECGFile, processAIPrediction } = useECGUpload()
 
   const [transaction, setTransaction] = useState<TransactionDetail | null>(null)
   const [aiResults, setAiResults] = useState<AIResult[]>([])
   const [ecgFiles, setEcgFiles] = useState<ECGFile[]>([])
   const [activeTab, setActiveTab] = useState<'info' | 'ecg' | 'results'>('info')
-  // Tambahkan state ini setelah state lainnya
   const [uploadMode, setUploadMode] = useState<'upload' | 'camera'>('upload')
 
-  // Tambahkan state ini di dalam component
-  const [isCameraActive, setIsCameraActive] = useState(false)
-  const [capturedImage, setCapturedImage] = useState<string | null>(null)
-  const [isUploading, setIsUploading] = useState(false)
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    console.log("********************")
-    console.log(aiResults)
-  },[aiResults])
-
-  // Fungsi untuk mengaktifkan kamera
-  const startCamera = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' }, // Gunakan kamera belakang
-      })
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream
+  const { startUpload } = useUploadThing('imageUploader', {
+    onClientUploadComplete: (res) => {
+      if (res && res.length > 0) {
+        handleUploadSuccess(res[0])
       }
-      setIsCameraActive(true)
-    } catch (error) {
-      console.error('Error accessing camera:', error)
-      alert(
-        'Tidak dapat mengakses kamera. Pastikan Anda memberikan izin akses kamera.',
-      )
-    }
-  }
+    },
+    onUploadError: (error) => {
+      alert(`Upload Error: ${error.message}`)
+    },
+  })
 
-  // Fungsi untuk menonaktifkan kamera
-  const stopCamera = () => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream
-      stream.getTracks().forEach((track) => track.stop())
-      videoRef.current.srcObject = null
-    }
-    setIsCameraActive(false)
-  }
+  const handleCameraUploadSuccess = async (fileUrl: string, transactionId: string) => {
+    await loadTransactionDetail(transactionId);
+    await handleAIPrediction(fileUrl, transactionId);
+  };
 
-  // Fungsi untuk mengambil foto
-  const capturePhoto = () => {
-    if (videoRef.current && canvasRef.current) {
-      const video = videoRef.current
-      const canvas = canvasRef.current
-      const context = canvas.getContext('2d')
+  const handleCameraUploadError = (error: Error) => {
+    alert(`Error: ${error.message}`);
+  };
 
-      // Set canvas size sama dengan video
-      canvas.width = video.videoWidth
-      canvas.height = video.videoHeight
-
-      // Gambar frame video ke canvas
-      context?.drawImage(video, 0, 0, canvas.width, canvas.height)
-
-      // Convert ke data URL
-      const imageDataUrl = canvas.toDataURL('image/jpeg')
-      setCapturedImage(imageDataUrl)
-      stopCamera()
-    }
-  }
-
-  // Fungsi untuk mengambil ulang foto
-  const retakePhoto = () => {
-    setCapturedImage(null)
-    startCamera()
-  }
-
-  // Fungsi untuk upload foto yang sudah diambil
-  const uploadCapturedImage = async () => {
-    if (!capturedImage) return
-
-    setIsUploading(true)
+  const handleUploadSuccess = async (uploadedFile: any) => {
     try {
-      // Convert data URL ke Blob
-      const response = await fetch(capturedImage)
-      const blob = await response.blob()
+      const fileUrl = uploadedFile.ufsUrl || uploadedFile.url || uploadedFile.key
 
-      // Create File object dari Blob
-      const file = new File([blob], 'ecg-photo.jpg', { type: 'image/jpeg' })
+      if (!fileUrl) {
+        throw new Error('Upload berhasil tetapi URL tidak ditemukan')
+      }
 
-      // Upload ke UploadThing menggunakan fetch
-      const formData = new FormData()
-      formData.append('file', file)
-
-      const uploadResponse = await fetch('/api/uploadthing', {
-        method: 'POST',
-        body: formData,
+      // Gunakan helper function untuk save ke database
+      const saveResult = await uploadECGFile({
+        transaction_id: id as string,
+        file_type: 'ECG_IMAGE',
+        storage_path: fileUrl,
+        content_type: 'image/jpeg',
+        file_size: uploadedFile.size
+          ? `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`
+          : 'Unknown',
+        // file_name: uploadedFile.name || `ecg-photo-${Date.now()}.jpg`,
       })
 
-      const uploadResult = await uploadResponse.json()
-
-      if (uploadResult.success && uploadResult.data) {
-        // Simpan metadata ke backend kita
-        const saveResponse = await fetch('/api/transaction/upload-file', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            transaction_id: id,
-            file_type: 'ECG_IMAGE',
-            storage_path: uploadResult.data.url,
-            content_type: 'image/jpeg',
-            file_size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
-          }),
-        })
-
-        const saveResult = await saveResponse.json()
-
-        if (saveResult.success) {
-          alert('Foto berhasil diupload!')
-          setCapturedImage(null)
-          loadTransactionDetail(id as string)
-        } else {
-          throw new Error(saveResult.message || 'Gagal menyimpan metadata')
+      if (saveResult.success) {
+        alert('🎉 Foto berhasil diupload dan diproses!')
+        
+        // Refresh data dan proses AI prediction
+        if (id) {
+          await loadTransactionDetail(id as string)
+          await handleAIPrediction(fileUrl, id as string)
         }
       } else {
-        throw new Error('Upload ke UploadThing gagal')
+        throw new Error(saveResult.message || 'Gagal menyimpan metadata file')
       }
     } catch (error: any) {
-      console.error('Upload error:', error)
       alert(`Error: ${error.message}`)
-    } finally {
-      setIsUploading(false)
+    }
+  };
+
+  const handleAIPrediction = async (fileUrl: string, transactionId: string) => {
+    try {
+      const result = await processAIPrediction({
+        file_url: fileUrl,
+        transaction_id: transactionId,
+      })
+
+      if (result.success) {
+        alert('Prediksi AI berhasil diproses!')
+        loadTransactionDetail(transactionId)
+      } else {
+        throw new Error(result.message || 'Gagal memproses prediksi AI')
+      }
+    } catch (error: any) {
+      alert(`Error: ${error.message}`)
     }
   }
 
-  // Jangan lupa cleanup effect untuk kamera
-  useEffect(() => {
-    return () => {
-      if (videoRef.current && videoRef.current.srcObject) {
-        const stream = videoRef.current.srcObject as MediaStream
-        stream.getTracks().forEach((track) => track.stop())
-      }
-    }
-  }, [])
-
+  // HAPUS useEffect yang duplikat - hanya satu yang diperlukan
   useEffect(() => {
     if (id) {
       loadTransactionDetail(id as string)
     }
   }, [id])
 
-  const processAIPrediction = async (fileUrl: string, transactionId: string) => {
-    try {
-      const response = await fetch('/api/transaction/ai-predict', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          file_url: fileUrl,
-          transaction_id: transactionId,
-        }),
-      })
-
-      // ✅ Log HTTP status and response text
-      console.log('AI Predict → HTTP status:', response.status)
-      const rawText = await response.text()
-      console.log('AI Predict → raw response:', rawText)
-
-      // Try parsing JSON manually
-      let result
-      try {
-        result = JSON.parse(rawText)
-      } catch (err) {
-        console.error('❌ Failed to parse JSON:', err)
-        throw new Error(`Invalid JSON: ${rawText}`)
-      }
-
-      // ✅ Now log the parsed object
-      console.log('AI Predict → parsed result:', result)
-
-      if (result.success) {
-        alert('Prediksi AI berhasil diproses!')
-        loadTransactionDetail(transactionId)
-      } else {
-        console.error('AI Predict → Backend returned unsuccessful result:', result)
-        throw new Error(result.message || 'Gagal memproses prediksi AI')
-      }
-    } catch (error: any) {
-      console.error('AI Prediction error:', error)
-      alert(`Error: ${error.message}`)
-    }
-  }
-
+  // HAPUS fungsi processAIPrediction yang lama karena sudah diganti dengan handleAIPrediction
 
   const loadTransactionDetail = async (transactionId: string) => {
     try {
@@ -227,7 +123,7 @@ export default function TransactionDetailPage() {
         setAiResults(result.data.ai_results || [])
       }
     } catch (err) {
-      console.error('Failed to load transaction detail:', err)
+      alert('Failed to load transaction detail')
     }
   }
 
@@ -266,17 +162,6 @@ export default function TransactionDetailPage() {
       default:
         return <FaClock className="w-4 h-4" />
     }
-  }
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString('id-ID', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
   }
 
   if (loading) {
@@ -536,7 +421,6 @@ export default function TransactionDetailPage() {
                       </div>
                     ) : (
                       <div className="text-center py-2">
-                      
                         {/* Switch Button */}
                         <div className="flex items-center justify-center mb-3">
                           <div className="bg-white rounded-2xl p-2 border inline-flex">
@@ -567,41 +451,34 @@ export default function TransactionDetailPage() {
 
                         {/* Tampilkan komponen berdasarkan mode */}
                         {uploadMode === 'upload' ? (
-                          /* Upload Dropzone Section - TANPA PERUBAHAN */
                           <div className="mb-6 sm:mb-8">
                             <UploadDropzone
                               className="border-3 border-dashed border-blue-200 bg-blue-50/50 rounded-2xl p-6 sm:p-8 hover:border-blue-300 hover:bg-blue-50 transition-all duration-300 ut-label:text-lg ut-label:font-semibold ut-label:text-gray-900 ut-button:bg-blue-600 ut-button:ut-readying:bg-blue-400 ut-button:ut-uploading:bg-blue-400 ut-button:hover:bg-blue-700"
                               endpoint="imageUploader"
                               onClientUploadComplete={async (res) => {
-                                console.log('Files: ', res)
                                 if (res && res.length > 0) {
                                   const uploadedFile = res[0]
                                   try {
-                                    const uploadResponse = await fetch(
-                                      '/api/transaction/upload-file',
-                                      {
-                                        method: 'POST',
-                                        headers: {
-                                          'Content-Type': 'application/json',
-                                        },
-                                        body: JSON.stringify({
-                                          transaction_id: id,
-                                          file_type: 'ECG_IMAGE',
-                                          storage_path: uploadedFile.url,
-                                          content_type: uploadedFile.type,
-                                          file_size: `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`,
-                                        }),
-                                      },
-                                    )
-
-                                    const uploadResult =
-                                      await uploadResponse.json()
-                                    if (uploadResult.success) {
+                                    // Gunakan helper function
+                                    const saveResult = await uploadECGFile({
+                                      transaction_id: id as string,
+                                      file_type: 'ECG_IMAGE',
+                                      storage_path: uploadedFile.url,
+                                      content_type: uploadedFile.type,
+                                      file_size: `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`,
+                                      // file_name: uploadedFile.name,
+                                    })
+                  
+                                    if (saveResult.success) {
                                       alert('File berhasil diupload!')
                                       loadTransactionDetail(id as string)
-                                      processAIPrediction(uploadResult.data.storage_path, id as string)
+                                      // Gunakan helper function untuk AI prediction
+                                      await handleAIPrediction(
+                                        saveResult.data!.storage_path,
+                                        id as string,
+                                      )
                                     } else {
-                                      alert(`Gagal: ${uploadResult.message}`)
+                                      alert(`Gagal: ${saveResult.message}`)
                                     }
                                   } catch (error: any) {
                                     alert(`Error: ${error.message}`)
@@ -617,143 +494,13 @@ export default function TransactionDetailPage() {
                             />
                           </div>
                         ) : (
-                          /* Camera Section - TANPA PERUBAHAN */
-                          <div className="space-y-6">
-                            {capturedImage ? (
-                              <div className="space-y-4">
-                                <div className="bg-white rounded-2xl p-4 shadow-lg border">
-                                  <h4 className="font-semibold text-gray-900 mb-3 text-center">
-                                    Preview Foto
-                                  </h4>
-                                  <div className="relative">
-                                    <img
-                                      src={capturedImage}
-                                      alt="Captured ECG"
-                                      className="w-full max-w-md mx-auto rounded-lg border-2 border-gray-200"
-                                    />
-                                    <button
-                                      onClick={() => setCapturedImage(null)}
-                                      className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
-                                    >
-                                      ✕
-                                    </button>
-                                  </div>
-                                  <div className="flex gap-3 mt-4 justify-center">
-                                    <button
-                                      onClick={retakePhoto}
-                                      className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-                                    >
-                                      Ambil Ulang
-                                    </button>
-                                    <button
-                                      onClick={uploadCapturedImage}
-                                      disabled={isUploading}
-                                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
-                                    >
-                                      {isUploading ? (
-                                        <>
-                                          <FaSpinner className="w-4 h-4 animate-spin" />
-                                          Mengupload...
-                                        </>
-                                      ) : (
-                                        <>📤 Upload Foto</>
-                                      )}
-                                    </button>
-                                  </div>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="bg-white rounded-2xl p-6 shadow-lg border">
-                                <div className="flex items-center gap-3 justify-center mb-4">
-                                
-                     
-                                </div>
-
-                                {isCameraActive ? (
-                                  <div className="space-y-4">
-                                    {/* Camera Feed */}
-                                    <div className="relative bg-black rounded-lg overflow-hidden">
-                                      <video
-                                        ref={videoRef}
-                                        autoPlay
-                                        playsInline
-                                        className="w-full h-64 object-cover"
-                                      />
-                                      <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2">
-                                        <button
-                                          onClick={capturePhoto}
-                                          className="w-16 h-16 bg-white rounded-full border-4 border-gray-300 hover:border-gray-400 transition-colors flex items-center justify-center"
-                                        >
-                                          <div className="w-12 h-12 bg-red-500 rounded-full"></div>
-                                        </button>
-                                      </div>
-                                    </div>
-
-                                    <div className="flex gap-3 justify-center">
-                                      <button
-                                        onClick={stopCamera}
-                                        className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium"
-                                      >
-                                        Tutup Kamera
-                                      </button>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div className="text-center space-y-4">
-                                    <div className="bg-gray-100 rounded-lg p-8">
-                                      <svg
-                                        className="w-16 h-16 text-gray-400 mx-auto mb-4"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                      >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          strokeWidth={2}
-                                          d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-                                        />
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          strokeWidth={2}
-                                          d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-                                        />
-                                      </svg>
-                                      <p className="text-gray-600 mb-4">
-                                        Kamera siap digunakan
-                                      </p>
-                                    </div>
-                                    <button
-                                      onClick={startCamera}
-                                      className="px-6 py-3 bg-gradient-to-r from-gray-800 to-gray-900 text-white rounded-lg hover:from-gray-900 hover:to-black transition-all duration-200 font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl flex items-center gap-3 justify-center mx-auto"
-                                    >
-                                      <svg
-                                        className="w-5 h-5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                      >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          strokeWidth={2}
-                                          d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"
-                                        />
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          strokeWidth={2}
-                                          d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"
-                                        />
-                                      </svg>
-                                      Buka Kamera
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
+                          <CameraUpload
+                            transactionId={id as string}
+                            onUploadSuccess={handleCameraUploadSuccess}
+                            onUploadError={handleCameraUploadError}
+                            onCancel={() => setUploadMode('upload')}
+                            startUpload={startUpload}
+                          />
                         )}
                       </div>
                     )}
@@ -772,15 +519,6 @@ export default function TransactionDetailPage() {
                             className="bg-white border rounded-lg p-4 sm:p-6"
                           >
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 sm:mb-4">
-                              {/* <div className="mb-2 sm:mb-0">
-                                <h4 className="font-semibold text-gray-900 text-sm sm:text-base">
-                                  {result.ai_model_name} v
-                                  {result.ai_model_version}
-                                </h4>
-                                <p className="text-xs sm:text-sm text-gray-500">
-                                  Model AI
-                                </p>
-                              </div> */}
                               <div className="sm:text-right">
                                 <div className="flex items-center gap-2">
                                   <span
@@ -814,8 +552,16 @@ export default function TransactionDetailPage() {
                               </p>
                               <div className="bg-gray-900 text-green-400 rounded-lg p-3 sm:p-4 font-mono text-xs sm:text-sm overflow-x-auto">
                                 <div className="flex flex-col gap-2">
-                                  <div>Confidence: {result.result_json.confidence}</div>
-                                  <div>Predicted Class: {result.result_json.predicted_class} {result.result_json.predicted_class === 0 ? '(Normal EF)' : '(Reduced EF)'}</div>
+                                  <div>
+                                    Confidence: {result.result_json.confidence}
+                                  </div>
+                                  <div>
+                                    Predicted Class:{' '}
+                                    {result.result_json.predicted_class}{' '}
+                                    {result.result_json.predicted_class === 0
+                                      ? '(Normal EF)'
+                                      : '(Reduced EF)'}
+                                  </div>
                                   <div>URL: {result.result_json.url}</div>
                                 </div>
                               </div>

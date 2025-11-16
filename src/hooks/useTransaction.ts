@@ -127,6 +127,20 @@ interface TransactionDetail {
     errors?: any;
   }
 
+
+  interface AIPredictionRequest {
+    file_url: string;
+    transaction_id: string;
+  }
+  
+  interface AIPredictionResponse {
+    success: boolean;
+    message?: string;
+    data?: any;
+    detail?: string;
+  }
+  
+
 export const useTransaction = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -251,7 +265,7 @@ export const useTransactionDetail = () => {
   export const useECGUpload = () => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-
+  
     const uploadECGFile = useCallback(async (uploadData: ECGFileUploadRequest): Promise<ECGFileUploadResponse> => {
       setLoading(true);
       setError(null);
@@ -264,14 +278,14 @@ export const useTransactionDetail = () => {
           },
           body: JSON.stringify(uploadData),
         });
-
+  
         const data = await response.json();
-
+  
         if (!response.ok) {
           const errorMessage = data.detail || data.message || 'Failed to upload file';
           throw new Error(errorMessage);
         }
-
+  
         return data;
       } catch (err: any) {
         setError(err.message);
@@ -280,10 +294,40 @@ export const useTransactionDetail = () => {
         setLoading(false);
       }
     }, []);
-
+  
+    const processAIPrediction = useCallback(async (predictionData: AIPredictionRequest): Promise<AIPredictionResponse> => {
+      setLoading(true);
+      setError(null);
+      
+      try {
+        const response = await fetch('/api/transaction/ai-predict', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(predictionData),
+        });
+  
+        const data = await response.json();
+  
+        if (!response.ok) {
+          const errorMessage = data.detail || data.message || 'Failed to process AI prediction';
+          throw new Error(errorMessage);
+        }
+  
+        return data;
+      } catch (err: any) {
+        setError(err.message);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    }, []);
+  
     return {
       loading,
       error,
       uploadECGFile,
+      processAIPrediction,
     };
   };
