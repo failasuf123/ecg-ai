@@ -2,39 +2,33 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  console.log("🔥 Middleware running at:", request.nextUrl.pathname);
-
   const accessToken = request.cookies.get('access_token')?.value;
-  const { pathname } = request.nextUrl;
+  const pathname = request.nextUrl.pathname;
 
-  console.log('🧠 Middleware triggered for:', pathname);
+  console.log("🔥 Middleware running:", pathname);
 
-  // Routes that require authentication
-  const protectedRoutes = ['/dashboard', '/complete-profile', '/register-hospital'];
-  const isProtectedRoute = protectedRoutes.some(route =>
-    pathname.startsWith(route)
-  );
+  // PUBLIC PAGES
+  const isPublic =
+    pathname === '/' ||
+    pathname.startsWith('/auth');
 
-  // Public routes
-  const publicRoutes = ['/'];
-  const isPublicRoute = publicRoutes.includes(pathname);
-
-  // Redirect to login if accessing protected route without token
-  if (isProtectedRoute && !accessToken) {
-    const loginUrl = new URL('/', request.url);
-    loginUrl.searchParams.set('next', pathname);
-    return NextResponse.redirect(loginUrl);
+  // If NOT public and no token → redirect to /auth
+  if (!isPublic && !accessToken) {
+    const url = new URL('/auth', request.url);
+    url.searchParams.set('next', pathname);
+    return NextResponse.redirect(url);
   }
 
-  // Redirect to dashboard if accessing public route with token
-  if (isPublicRoute && accessToken) {
-    const dashboardUrl = new URL('/dashboard', request.url);
-    return NextResponse.redirect(dashboardUrl);
+  // If already logged in and opening /auth → redirect dashboard
+  if (isPublic && accessToken && pathname.startsWith('/auth')) {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/:path*'], // ✅ pastikan semua path dicek middleware
+  matcher: [
+    '/((?!_next|static|favicon.ico|.*\\..*).*)'
+  ],
 };

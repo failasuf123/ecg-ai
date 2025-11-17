@@ -433,7 +433,7 @@ export default function TransactionDetailPage() {
                               }`}
                             >
                               <FaCloudUploadAlt className="w-4 h-4" />
-                              Upload File
+                              Upload <span className="hidden md:block">File</span> 
                             </button>
                             <button
                               onClick={() => setUploadMode('camera')}
