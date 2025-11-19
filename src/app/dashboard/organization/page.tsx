@@ -2,12 +2,20 @@
 'use client'
 
 import InvitationButtonWithModal from '@/components/Invitation/InvitationButtonWithModal'
-import { useOrganization, useUnverifiedOrganization } from '@/hooks/useOrganization'
+import {
+  useOrganization,
+  useUnverifiedOrganization,
+} from '@/hooks/useOrganization'
 import Link from 'next/link'
 
 export default function OrganizationListPage() {
   const { hospitals, loading, error, refetch } = useOrganization()
-  const { hospitalsUnverified, loadingUnverified, errorUnverified, refetchUnverified } = useUnverifiedOrganization()
+  const {
+    hospitalsUnverified,
+    loadingUnverified,
+    errorUnverified,
+    refetchUnverified,
+  } = useUnverifiedOrganization()
 
   if (loading) {
     return (
@@ -42,30 +50,39 @@ export default function OrganizationListPage() {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-2">
+      {hospitalsUnverified.length > 0 && (
+        <div className="mb-3 bg-red-200 rounded-lg px-5 py-2 flex flex-row items-center justify-between">
+          <div className="flex flex-col items-start  gap-1 ">
+            <div className="font-bold">
+              {hospitalsUnverified.length} Organisasi belum terverifikasi
+            </div>
+            <div className="text-sm text-gray-700">
+              * menunggu persetujuan admin
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <Link href={'/dashboard/organization/unverified'}>
+              <div className="relative bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg shadow-lg flex items-center space-x-2 transition-colorspx-2 py-1 hover:scale-105">
+                Lihat
+              </div>
+            </Link>
+          </div>
+        </div>
+      )}
       <div className="flex justify-between items-center mb-6">
         <div className="flex flex-col gap-2 ">
-
-        <h1 className="text-3xl font-bold text-gray-900">My Organizations</h1>
+          <h1 className="text-3xl font-bold text-gray-900">Organisasi</h1>
 
           <span className="text-sm text-gray-500">
             {hospitals.length} organization{hospitals.length !== 1 ? 's' : ''}
           </span>
         </div>
 
-        <div className="flex flex-row gap-2 items-center jusitify-center">
-          <InvitationButtonWithModal/>
-
-        </div>
-
-        <div className="flex flex-row gap-2 items-center jusitify-center">
-          <div className="flex flex-col gap-1">
-            <Link href={"/dashboard/organization/unverified"}>
-              <div className="px-2 py-1 bg-red-800 text-white rounded-full items-center text-center cursor-pointer hover:blue-700">
-                {hospitalsUnverified.length} Unverified
-                </div>
-            </Link>
-            <div className="text-sm text-gray-500">* menunggu persetujuan admin</div>
+        <div className="flex flex-row gap-1 md:gap-3 items-center justify-center">
+          <div className="flex flex-row gap-2 items-center jusitify-center">
+            <InvitationButtonWithModal />
           </div>
         </div>
       </div>
@@ -105,7 +122,7 @@ export default function OrganizationListPage() {
       </div>
 
       {hospitals.length === 0 && (
-        <div className="text-center py-12">
+        <div className="text-center py-12 md:mt-10">
           <div className="text-gray-400 mb-4">
             <svg
               className="mx-auto h-12 w-12"
@@ -122,11 +139,9 @@ export default function OrganizationListPage() {
             </svg>
           </div>
           <h3 className="text-lg font-medium text-gray-900 mb-2">
-            No organizations
+            Tidak ada Organisasi
           </h3>
-          <p className="text-gray-500">
-            You haven't joined any organizations yet.
-          </p>
+          <p className="text-gray-500">Kamu belum bergabung ke Organisasi</p>
         </div>
       )}
     </div>

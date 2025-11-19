@@ -85,7 +85,7 @@ export default function InvitationButtonWithModal() {
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsModalOpen(true)}
-        className="relative bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg shadow-lg flex items-center space-x-2 transition-colors"
+        className="relative bg-blue-600 hover:bg-blue-700 text-white px-4 py-3 rounded-lg shadow-lg flex items-center space-x-2 transition-colors cursor-pointer"
       >
         <FaEnvelope className="w-5 h-5" />
         <span>Undangan</span>
