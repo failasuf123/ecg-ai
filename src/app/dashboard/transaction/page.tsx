@@ -12,13 +12,13 @@ const formatDate = (dateString: string): string => {
     month: '2-digit',
     year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
   })
 }
 
 const getStatusBadge = (status: string): string => {
-  const baseClasses = "px-2 py-1 rounded-full text-xs font-medium"
-  
+  const baseClasses = 'px-2 py-1 rounded-full text-xs font-medium'
+
   switch (status.toLowerCase()) {
     case 'completed':
     case 'selesai':
@@ -75,7 +75,10 @@ const LoadingSkeleton = () => (
 
         {/* Cards */}
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="bg-white rounded-lg p-4 border border-slate-200">
+          <div
+            key={i}
+            className="bg-white rounded-lg p-4 border border-slate-200"
+          >
             <div className="flex items-center space-x-3 mb-3">
               <div className="h-10 w-10 bg-slate-200 rounded-full"></div>
               <div className="flex-1 space-y-2">
@@ -93,9 +96,12 @@ const LoadingSkeleton = () => (
 )
 
 // Simplified Error Display
-const ErrorDisplay = ({ error, onRetry }: { 
-  error: string; 
-  onRetry: () => void; 
+const ErrorDisplay = ({
+  error,
+  onRetry,
+}: {
+  error: string
+  onRetry: () => void
 }) => (
   <div className="min-h-screen bg-slate-50 p-4 flex items-center justify-center">
     <div className="bg-white rounded-lg p-6 border border-rose-200 max-w-sm w-full text-center">
@@ -124,10 +130,9 @@ const EmptyState = ({ searchTerm }: { searchTerm: string }) => (
       {searchTerm ? 'No transactions found' : 'No transactions'}
     </h3>
     <p className="text-slate-600 text-sm">
-      {searchTerm 
-        ? 'Try different search terms' 
-        : 'Transactions will appear here once created'
-      }
+      {searchTerm
+        ? 'Try different search terms'
+        : 'Transactions will appear here once created'}
     </p>
   </div>
 )
@@ -176,7 +181,7 @@ const TransactionCard = ({ transaction }: { transaction: any }) => (
       <span className="text-slate-500 text-xs">
         ID: {transaction.id_ecg_transaction}
       </span>
-      <Link 
+      <Link
         href={`/dashboard/transaction/new/${transaction.id_ecg_transaction}`}
         className="px-3 py-2 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700"
       >
@@ -187,18 +192,31 @@ const TransactionCard = ({ transaction }: { transaction: any }) => (
 )
 
 // Clean Transaction Table untuk desktop
-const TransactionTable = ({ transactions, searchTerm }: { 
-  transactions: any[]; 
-  searchTerm: string;
+const TransactionTable = ({
+  transactions,
+  searchTerm,
+}: {
+  transactions: any[]
+  searchTerm: string
 }) => {
-  const filteredTransactions = useMemo(() => 
-    transactions.filter(transaction =>
-      transaction.patient_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      transaction.hospital_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      transaction.id_ecg_transaction.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      transaction.status_display.toLowerCase().includes(searchTerm.toLowerCase())
-    ),
-    [transactions, searchTerm]
+  const filteredTransactions = useMemo(
+    () =>
+      transactions.filter(
+        (transaction) =>
+          transaction.patient_name
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          transaction.hospital_name
+            ?.toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          transaction.id_ecg_transaction
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          transaction.status_display
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()),
+      ),
+    [transactions, searchTerm],
   )
 
   return (
@@ -209,16 +227,29 @@ const TransactionTable = ({ transactions, searchTerm }: {
           <table className="w-full">
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
-                <th className="text-left p-3 text-xs font-semibold text-slate-700">Patient</th>
-                <th className="text-left p-3 text-xs font-semibold text-slate-700">Hospital</th>
-                <th className="text-left p-3 text-xs font-semibold text-slate-700">Status</th>
-                <th className="text-left p-3 text-xs font-semibold text-slate-700">Date</th>
-                <th className="text-left p-3 text-xs font-semibold text-slate-700">Action</th>
+                <th className="text-left p-3 text-xs font-semibold text-slate-700">
+                  Patient
+                </th>
+                <th className="text-left p-3 text-xs font-semibold text-slate-700">
+                  Hospital
+                </th>
+                <th className="text-left p-3 text-xs font-semibold text-slate-700">
+                  Status
+                </th>
+                <th className="text-left p-3 text-xs font-semibold text-slate-700">
+                  Date
+                </th>
+                <th className="text-left p-3 text-xs font-semibold text-slate-700">
+                  Action
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
               {filteredTransactions.map((transaction) => (
-                <tr key={transaction.id_ecg_transaction} className="hover:bg-slate-50">
+                <tr
+                  key={transaction.id_ecg_transaction}
+                  className="hover:bg-slate-50"
+                >
                   <td className="p-3">
                     <div className="flex items-center space-x-3">
                       <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-semibold text-xs">
@@ -239,14 +270,17 @@ const TransactionTable = ({ transactions, searchTerm }: {
                   </td>
                   <td className="p-3">
                     <span className={getStatusBadge(transaction.status)}>
-                      {getStatusIcon(transaction.status)} {transaction.status_display}
+                      {getStatusIcon(transaction.status)}{' '}
+                      {transaction.status_display}
                     </span>
                   </td>
                   <td className="p-3 text-sm text-slate-600">
-                    {new Date(transaction.created_at).toLocaleDateString('id-ID')}
+                    {new Date(transaction.created_at).toLocaleDateString(
+                      'id-ID',
+                    )}
                   </td>
                   <td className="p-3">
-                    <Link 
+                    <Link
                       href={`/dashboard/transaction/new/${transaction.id_ecg_transaction}`}
                       className="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700"
                     >
@@ -263,19 +297,21 @@ const TransactionTable = ({ transactions, searchTerm }: {
       {/* Mobile Cards */}
       <div className="md:hidden">
         {filteredTransactions.map((transaction) => (
-          <TransactionCard key={transaction.id_ecg_transaction} transaction={transaction} />
+          <TransactionCard
+            key={transaction.id_ecg_transaction}
+            transaction={transaction}
+          />
         ))}
       </div>
-      
+
       {/* Simple Results Count */}
       {filteredTransactions.length > 0 && (
         <div className="mt-4 p-3 bg-slate-50 rounded-lg border border-slate-200">
           <div className="text-sm text-slate-700">
-            Showing {filteredTransactions.length} of {transactions.length} transactions
+            Showing {filteredTransactions.length} of {transactions.length}{' '}
+            transactions
             {searchTerm && (
-              <span className="text-slate-500 ml-2">
-                for "{searchTerm}"
-              </span>
+              <span className="text-slate-500 ml-2">for "{searchTerm}"</span>
             )}
           </div>
         </div>
@@ -286,11 +322,12 @@ const TransactionTable = ({ transactions, searchTerm }: {
 
 // Clean Main Component
 export default function TransactionPage() {
-  const { transactions, loading, error, totalCount, refetch } = useAllTransactions()
+  const { transactions, loading, error, totalCount, refetch } =
+    useAllTransactions()
   const [searchTerm, setSearchTerm] = useState('')
 
   if (loading) return <LoadingSkeleton />
-  
+
   if (error) return <ErrorDisplay error={error} onRetry={refetch} />
 
   return (
@@ -300,18 +337,28 @@ export default function TransactionPage() {
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 mb-1">Transactions</h1>
-              <p className="text-slate-600">
-                {totalCount} total transactions
-              </p>
+              <h1 className="text-2xl font-bold text-slate-900 mb-1">
+                Transactions
+              </h1>
+              <p className="text-slate-600">{totalCount} total transactions</p>
             </div>
-            
+
             <button
               onClick={() => refetch()}
               className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 text-slate-700 font-medium"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                />
               </svg>
               <span>Refresh</span>
             </button>
@@ -323,8 +370,18 @@ export default function TransactionPage() {
           <div className="bg-white rounded-lg border border-slate-300 p-4">
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <svg className="h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                <svg
+                  className="h-4 w-4 text-slate-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
                 </svg>
               </div>
               <input
@@ -349,16 +406,17 @@ export default function TransactionPage() {
         {/* Transactions List */}
         <div className="bg-white rounded-lg border border-slate-300">
           <div className="p-4 border-b border-slate-300">
-            <h2 className="font-semibold text-slate-900">
-              Transaction List
-            </h2>
+            <h2 className="font-semibold text-slate-900">Transaction List</h2>
           </div>
-          
+
           <div className="p-4">
             {transactions.length === 0 ? (
               <EmptyState searchTerm={searchTerm} />
             ) : (
-              <TransactionTable transactions={transactions} searchTerm={searchTerm} />
+              <TransactionTable
+                transactions={transactions}
+                searchTerm={searchTerm}
+              />
             )}
           </div>
         </div>

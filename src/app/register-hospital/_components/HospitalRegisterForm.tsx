@@ -2,9 +2,12 @@
 
 import { useState } from 'react'
 import { useRouter } from "next/navigation";
+// Sesuaikan import ini dengan lokasi utils uploadthing kamu
+import { UploadDropzone } from "@/utils/uploadthing"; 
 
 export default function HospitalRegisterForm() {
   const router = useRouter();
+  
   const [formData, setFormData] = useState({
     name: '',
     system_url: '',
@@ -13,12 +16,19 @@ export default function HospitalRegisterForm() {
     kabupaten: '',
     province: '',
     phone_number: '',
+    // Tambahan Field Baru
+    type_organization: '', 
+    registration_docs_url: '',
   })
+
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [copied, setCopied] = useState<'whatsapp' | 'email' | null>(null)
+  
+  // State khusus untuk UI Upload PDF
+  const [uploadStatus, setUploadStatus] = useState<'idle' | 'uploading' | 'success' | 'error'>('idle');
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
 
@@ -26,6 +36,19 @@ export default function HospitalRegisterForm() {
     e.preventDefault()
     setLoading(true)
     setMessage(null)
+
+    // Validasi manual untuk memastikan file sudah diupload
+    if (!formData.registration_docs_url) {
+      setMessage('⚠️ Mohon upload dokumen registrasi terlebih dahulu.')
+      setLoading(false)
+      return
+    }
+
+    if (!formData.type_organization) {
+        setMessage('⚠️ Mohon pilih tipe organisasi.')
+        setLoading(false)
+        return
+    }
 
     try {
       const res = await fetch('/api/hospital/hospital-register', {
@@ -39,6 +62,8 @@ export default function HospitalRegisterForm() {
       if (!res.ok) throw new Error(data.detail || 'Gagal membuat rumah sakit.')
 
       setMessage('✅ Rumah Sakit berhasil dibuat! Menunggu verifikasi admin.')
+      
+      // Reset Form
       setFormData({
         name: '',
         system_url: '',
@@ -47,11 +72,14 @@ export default function HospitalRegisterForm() {
         kabupaten: '',
         province: '',
         phone_number: '',
+        type_organization: '',
+        registration_docs_url: '',
       })
+      setUploadStatus('idle')
 
       setTimeout(() => {
         router.push("/dashboard/organization/unverified");
-      }, 1000);
+      }, 2000);
     } catch (err: any) {
       setMessage(err.message)
     } finally {
@@ -77,6 +105,7 @@ export default function HospitalRegisterForm() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white py-8 px-4">
       <div className="max-w-6xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          
           {/* Form Section */}
           <div className="lg:col-span-2">
             <div className="bg-white rounded-2xl shadow-lg p-6 lg:p-8 border border-blue-100">
@@ -89,6 +118,8 @@ export default function HospitalRegisterForm() {
 
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  
+                  {/* Nama Rumah Sakit */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-blue-800">
                       Nama Rumah Sakit *
@@ -103,6 +134,7 @@ export default function HospitalRegisterForm() {
                     />
                   </div>
 
+                  {/* System URL */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-blue-800">
                       System URL
@@ -116,6 +148,49 @@ export default function HospitalRegisterForm() {
                     />
                   </div>
 
+                  {/* Tipe Organisasi (Dropdown Baru) */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-blue-800">
+                      Tipe Organisasi *
+                    </label>
+                    <div className="relative">
+                        <select
+                        required
+                        name="type_organization"
+                        onChange={handleChange}
+                        value={formData.type_organization}
+                        className="w-full px-4 py-3 border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-transparent transition-all duration-200 bg-white appearance-none cursor-pointer"
+                        >
+                            <option value="" disabled>Pilih Tipe Organisasi</option>
+                            <option value="hospital_A">Rumah Sakit Tipe A</option>
+                            <option value="hospital_B">Rumah Sakit Tipe B</option>
+                            <option value="hospital_C">Rumah Sakit Tipe C</option>
+                            <option value="hospital_D">Rumah Sakit Tipe D</option>
+                            <option value="clinic">Klinik</option>
+                            <option value="puskesmas">Puskesmas</option>
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-blue-800">
+                            <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        </div>
+                    </div>
+                  </div>
+
+                  {/* Nomor Telepon */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-blue-800">
+                      Nomor Telepon *
+                    </label>
+                    <input
+                      required
+                      name="phone_number"
+                      placeholder="Nomor telepon rumah sakit"
+                      onChange={handleChange}
+                      value={formData.phone_number}
+                      className="w-full px-4 py-3 border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-transparent transition-all duration-200 bg-white"
+                    />
+                  </div>
+
+                  {/* Alamat */}
                   <div className="space-y-2 md:col-span-2">
                     <label className="text-sm font-medium text-blue-800">
                       Alamat Lengkap *
@@ -130,6 +205,7 @@ export default function HospitalRegisterForm() {
                     />
                   </div>
 
+                  {/* Wilayah (Kecamatan, Kabupaten, Provinsi) */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-blue-800">
                       Kecamatan *
@@ -158,7 +234,7 @@ export default function HospitalRegisterForm() {
                     />
                   </div>
 
-                  <div className="space-y-2">
+                  <div className="space-y-2 md:col-span-2">
                     <label className="text-sm font-medium text-blue-800">
                       Provinsi *
                     </label>
@@ -172,25 +248,68 @@ export default function HospitalRegisterForm() {
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-blue-800">
-                      Nomor Telepon *
+                  {/* Upload Document PDF Section */}
+                  <div className="space-y-2 md:col-span-2">
+                    <label className="text-sm font-medium text-blue-800 flex justify-between items-center">
+                        <span>Dokumen Registrasi (PDF) *</span>
+                        {uploadStatus === 'success' && (
+                             <span className="text-green-600 text-xs font-bold bg-green-100 px-2 py-1 rounded-full">✓ Terupload</span>
+                        )}
                     </label>
-                    <input
-                      required
-                      name="phone_number"
-                      placeholder="Nomor telepon rumah sakit"
-                      onChange={handleChange}
-                      value={formData.phone_number}
-                      className="w-full px-4 py-3 border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-800 focus:border-transparent transition-all duration-200 bg-white"
-                    />
+                    
+                    {/* Container Upload */}
+                    <div className={uploadStatus === 'success' ? 'opacity-50 pointer-events-none' : ''}>
+                        <UploadDropzone
+                            endpoint="pdfUploader" 
+                            className="border-3 border-dashed border-blue-200 bg-blue-50/50 rounded-2xl p-6 hover:border-blue-300 hover:bg-blue-50 transition-all duration-300 ut-label:text-blue-800 ut-label:font-semibold ut-button:bg-blue-800 ut-button:ut-readying:bg-blue-600 ut-button:ut-uploading:bg-blue-600"
+                            onClientUploadComplete={(res) => {
+                                if (res && res.length > 0) {
+                                    const uploadedFile = res[0]
+                                    setFormData({
+                                        ...formData,
+                                        registration_docs_url: uploadedFile.url
+                                    })
+                                    setUploadStatus('success')
+                                    // Optional: alert("Dokumen berhasil diupload!")
+                                }
+                            }}
+                            onUploadError={(error: Error) => {
+                                setUploadStatus('error')
+                                alert(`Error upload: ${error.message}`)
+                            }}
+                            onUploadBegin={() => {
+                                setUploadStatus('uploading')
+                            }}
+                        />
+                    </div>
+                    
+                    {/* Menampilkan nama file atau link jika sudah upload */}
+                    {formData.registration_docs_url && (
+                        <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg flex items-center justify-between">
+                             <div className="flex items-center text-sm text-green-800">
+                                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                Dokumen PDF tersimpan.
+                             </div>
+                             <button 
+                                type="button"
+                                onClick={() => {
+                                    setFormData({...formData, registration_docs_url: ''});
+                                    setUploadStatus('idle');
+                                }}
+                                className="text-xs text-red-500 hover:underline font-semibold"
+                             >
+                                Ganti File
+                             </button>
+                        </div>
+                    )}
                   </div>
+
                 </div>
 
                 <button
-                  disabled={loading}
+                  disabled={loading || !formData.registration_docs_url} 
                   type="submit"
-                  className="w-full bg-blue-800 text-white py-4 rounded-xl hover:bg-blue-900 disabled:bg-blue-400 disabled:cursor-not-allowed transition-all duration-200 font-semibold shadow-lg shadow-blue-800/25"
+                  className="w-full bg-blue-800 text-white py-4 rounded-xl hover:bg-blue-900 disabled:bg-gray-400 disabled:cursor-not-allowed transition-all duration-200 font-semibold shadow-lg shadow-blue-800/25 mt-8"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center">
@@ -218,7 +337,7 @@ export default function HospitalRegisterForm() {
             </div>
           </div>
 
-          {/* Contact Admin Section */}
+          {/* Contact Admin Section - Tidak Ada Perubahan */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-2xl shadow-lg p-6 lg:p-8 border border-blue-100 sticky top-8">
               <div className="text-center mb-8">
@@ -252,12 +371,14 @@ export default function HospitalRegisterForm() {
                   <p className="text-lg font-mono text-gray-800 mb-3">082223278363</p>
                   <div className="flex gap-2">
                     <button
+                      type="button"
                       onClick={() => copyToClipboard('082223278363', 'whatsapp')}
                       className="flex-1 bg-white text-blue-800 py-2 rounded-lg border border-blue-800 hover:bg-blue-50 transition-colors duration-200 font-medium text-sm"
                     >
                       {copied === 'whatsapp' ? 'Tersalin!' : 'Salin'}
                     </button>
                     <button
+                      type="button"
                       onClick={openWhatsApp}
                       className="flex-1 bg-green-500 text-white py-2 rounded-lg hover:bg-green-600 transition-colors duration-200 font-medium text-sm flex items-center justify-center"
                     >
@@ -285,12 +406,14 @@ export default function HospitalRegisterForm() {
                   <p className="text-sm font-mono text-gray-800 mb-3 break-all">failasuf.indi@ui.ac.id</p>
                   <div className="flex gap-2">
                     <button
+                      type="button"
                       onClick={() => copyToClipboard('failasuf.indi@ui.ac.id', 'email')}
                       className="flex-1 bg-white text-blue-800 py-2 rounded-lg border border-blue-800 hover:bg-blue-50 transition-colors duration-200 font-medium text-sm"
                     >
                       {copied === 'email' ? 'Tersalin!' : 'Salin'}
                     </button>
                     <button
+                      type="button"
                       onClick={openEmail}
                       className="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors duration-200 font-medium text-sm flex items-center justify-center"
                     >
