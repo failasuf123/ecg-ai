@@ -6,7 +6,7 @@ import CreateInvitationModal from './_components/CreateInvitationModal'
 import InvitationList from './_components/InvitationList'
 import { useHospitalInvitation } from '@/hooks/useHospitalInvitation'
 
-export default function page() {
+export default function Page() {
   const params = useParams()
   const hospitalId = params.id as string
   const [isModalOpen, setIsModalOpen] = useState(false)

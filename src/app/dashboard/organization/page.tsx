@@ -12,9 +12,6 @@ export default function OrganizationListPage() {
   const { hospitals, loading, error, refetch } = useOrganization()
   const {
     hospitalsUnverified,
-    loadingUnverified,
-    errorUnverified,
-    refetchUnverified,
   } = useUnverifiedOrganization()
 
   if (loading) {

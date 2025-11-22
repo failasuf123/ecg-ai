@@ -28,8 +28,9 @@ export default function OrganizationDetailPage() {
   const { hospital, loading, error } = useHospitalDetail(hospitalId)
   const [copiedField, setCopiedField] = useState<string | null>(null)
 
-  // Simulasi Role (Bisa diganti context session)
-  const [userRole, setUserRole] = useState('admin_rs')
+  
+  // const [userRole, setUserRole] = useState('admin_rs')
+  const userRole  = ('admin_rs')
 
   const handleCopy = (text: string, fieldName: string) => {
     navigator.clipboard.writeText(text)

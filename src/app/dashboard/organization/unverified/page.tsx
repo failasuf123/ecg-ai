@@ -3,7 +3,7 @@ import { useUnverifiedOrganization } from '@/hooks/useOrganization'
 import Link from 'next/link'
 import React from 'react'
 
-function page() {
+function Page() {
   const {
     hospitalsUnverified,
     loadingUnverified,
@@ -85,4 +85,4 @@ function page() {
   )
 }
 
-export default page
+export default Page

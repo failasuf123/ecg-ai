@@ -3,8 +3,8 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
-import { useHospitalDetail } from '@/hooks/useOrganization' // Asumsi hook ini ada
+import { useParams} from 'next/navigation'
+import { useHospitalDetail } from '@/hooks/useOrganization'
 import { 
   MdArrowBack, 
   MdSearch, 
@@ -17,7 +17,7 @@ import {
   MdPersonOutline
 } from 'react-icons/md'
 
-// --- Tipe Data (Sesuaikan dengan schema DB) ---
+
 type UserRole = 'admin_rs' | 'doctor' | 'nurse'
 
 interface Member {
@@ -28,7 +28,6 @@ interface Member {
   joined_at: string
 }
 
-// --- Sub-Component: Badge Role ---
 const RoleBadge = ({ role }: { role: string }) => {
   const styles = {
     admin_rs: 'bg-purple-100 text-purple-700 border-purple-200',
@@ -53,12 +52,10 @@ const RoleBadge = ({ role }: { role: string }) => {
 export default function ManageMembersPage() {
   const params = useParams()
   const hospitalId = params.id as string
-  const router = useRouter()
   
-  // Fetch data real (atau mock jika hook belum siap sepenuhnya)
+  // Fetch data real 
   const { hospital, loading } = useHospitalDetail(hospitalId)
 
-  // State Lokal untuk manipulasi UI (karena backend belum siap)
   const [members, setMembers] = useState<Member[]>([])
   const [searchTerm, setSearchTerm] = useState('')
   
@@ -75,7 +72,6 @@ export default function ManageMembersPage() {
     }
   }, [hospital])
 
-  // --- Handlers ---
 
   const handleOpenEdit = (member: Member) => {
     setSelectedMember(member)
@@ -85,10 +81,8 @@ export default function ManageMembersPage() {
 
   const handleSaveRole = () => {
     if (!selectedMember) return
-    // TODO: Panggil API Update Role disini
     console.log(`Updating user ${selectedMember.id_hospital_user} to role ${tempRole}`)
     
-    // Optimistic Update
     setMembers(prev => prev.map(m => 
       m.id_hospital_user === selectedMember.id_hospital_user ? { ...m, role: tempRole } : m
     ))
@@ -103,7 +97,7 @@ export default function ManageMembersPage() {
 
   const  handleConfirmDelete = () => {
     if (!selectedMember) return
-    // TODO: Panggil API Delete Member disini
+    //  Panggil API Delete Member disini
     console.log(`Deleting user ${selectedMember.id_hospital_user}`)
 
     // Optimistic Update
