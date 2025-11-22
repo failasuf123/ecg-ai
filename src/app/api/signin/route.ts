@@ -50,7 +50,6 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await djangoResponse.json();
-    console.log('✅ Backend authentication successful for user:', data.user?.email);
 
     const response = NextResponse.json({
       user: data.user,

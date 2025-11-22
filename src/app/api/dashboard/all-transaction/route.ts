@@ -42,11 +42,11 @@ export async function GET(req: Request) {
     }
 
     return NextResponse.json(data, { status: res.status })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching recent transactions:', error)
     return NextResponse.json(
       { 
-        detail: error.message || 'Internal Server Error',
+        detail:  'Internal Server Error',
         success: false 
       }, 
       { status: 500 }

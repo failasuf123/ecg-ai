@@ -69,7 +69,7 @@ export async function PATCH(
     return NextResponse.json(data, { status: res.status });
   } catch (error) {
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: `Internal server error: ${error}` },
       { status: 500 }
     );
   }

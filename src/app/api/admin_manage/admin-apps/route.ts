@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     console.error( error);
 
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: `Internal server error: ${error}` },
       { status: 500 }
     );
   }
