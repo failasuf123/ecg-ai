@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 
 export async function POST(req: Request) {
   try {
-    // Extract access token dari cookie
+
     const accessToken = req.headers.get('cookie')
       ?.split('; ')
       .find((row) => row.startsWith('access_token='))
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
       )
     }
 
-    // Panggil backend API untuk upload file ECG
+  
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/transaction/ecg/upload/`, {
       method: 'POST',
       headers: {
@@ -47,7 +47,7 @@ export async function POST(req: Request) {
 
     const data = await res.json()
 
-    // Jika response tidak ok, return error
+   
     if (!res.ok) {
       return NextResponse.json(
         { 
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(data, { status: res.status })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error uploading ECG file:', error)
     return NextResponse.json(
       { 

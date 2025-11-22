@@ -38,11 +38,11 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(data, { status: res.status })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error creating transaction:', error)
     return NextResponse.json(
       { 
-        detail: 'Internal Server Error',
+        detail: `Internal server error: ${error}`,
         success: false 
       }, 
       { status: 500 }

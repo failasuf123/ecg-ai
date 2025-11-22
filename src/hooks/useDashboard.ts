@@ -103,7 +103,7 @@ export const useDashboard = () => {
       
       setDashboardState(prev => ({ ...prev, summary: data }))
       return data
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error in fetchDashboardSummary:', error)
       throw error
     }

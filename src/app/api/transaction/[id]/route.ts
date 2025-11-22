@@ -6,7 +6,7 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    // Extract access token dari cookie
+   
     const accessToken = req.headers.get('cookie')
       ?.split('; ')
       .find((row) => row.startsWith('access_token='))
@@ -16,10 +16,8 @@ export async function GET(
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
-    // PERBAIKAN: Await params untuk Next.js terbaru
     const { id } = await params
 
-    // Panggil backend API untuk mendapatkan detail transaksi
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/transaction/ecg/${id}/`, {
       method: 'GET',
       headers: {
@@ -30,7 +28,7 @@ export async function GET(
 
     const data = await res.json()
 
-    // Jika response tidak ok, return error
+
     if (!res.ok) {
       return NextResponse.json(
         { 
@@ -42,7 +40,7 @@ export async function GET(
     }
 
     return NextResponse.json(data, { status: res.status })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching transaction detail:', error)
     return NextResponse.json(
       { 

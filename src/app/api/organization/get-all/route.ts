@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     }
 
     return NextResponse.json(data, { status: res.status })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching user hospitals:', error)
     return NextResponse.json(
       { 

@@ -4,10 +4,10 @@
 import { useEffect } from 'react'
 import {
   FaHeartbeat,
-  FaUsers,
   FaChartLine,
   FaCalendarCheck,
   FaStethoscope,
+  FaBuilding,
 } from 'react-icons/fa'
 import { useDashboard } from '@/hooks/useDashboard'
 import Link from 'next/link'
@@ -71,17 +71,23 @@ export default function DashboardPage() {
       },
       failed: { color: 'bg-red-100 text-red-800', text: 'Gagal Diproses AI' },
       ai_completed: {
-        color: 'bg-green-100 text-green-800',
-        text: 'Hasil AI Selesai',
+        color: 'bg-emerald-100 text-emerald-800', text: 'Transaksi Individu Selesai' 
       },
+      // ai_completed: {
+      //   color: 'bg-green-100 text-green-800',
+      //   text: 'Hasil AI Selesai',
+      // },
       sent_to_doctor: {
         color: 'bg-yellow-100 text-yellow-800',
         text: 'Dikirim ke Dokter',
       },
       doctor_review: {
-        color: 'bg-purple-100 text-purple-800',
-        text: 'Sedang Direview',
+        color: 'bg-emerald-100 text-emerald-800', text: 'Transaksi Organisasi Selesai' 
       },
+      // doctor_review: {
+      //   color: 'bg-purple-100 text-purple-800',
+      //   text: 'Sedang Direview',
+      // },
       completed: { color: 'bg-emerald-100 text-emerald-800', text: 'Selesai' },
     }
 
@@ -174,30 +180,36 @@ export default function DashboardPage() {
     <div className="p-6">
       {/* Welcome Banner */}
       <div className="bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl p-6 text-white mb-8 shadow-lg">
-        <div className="flex justify-between items-start">
+        <div className="flex flex-col md:flex-row-reverse justify-between items-start gap-2">
+          <button
+            onClick={refreshData}
+            className="bg-white/20 hover:bg-white/30 text-white text-xs px-2 md:px-4 py-1 md:py-2 rounded-lg transition-colors flex items-center gap-2 curspr-pointer"
+          >
+            <FaChartLine className="w-4 h-4" />
+            Refresh
+          </button>
           <div>
-            <h1 className="text-2xl font-bold mb-2">
+            <h1 className="hidden md:block text-2xl font-bold mb-2">
               Selamat Datang, {summary?.user_name || 'User'}!
             </h1>
-            <p className="text-blue-100">
+            <h1 className="md:hidden text-xl font-bold mb-2">
+              Selamat Datang,
+            </h1>
+            <h1 className="md:hidden text-xl font-bold mb-2">
+              {summary?.user_name || 'User'}!
+            </h1>
+            <p className="text-blue-100 text-sm md:text-base">
               {summary?.assigned_transactions_count &&
               summary.assigned_transactions_count > 0
                 ? `Anda memiliki ${summary.assigned_transactions_count} transaksi yang perlu direview.`
                 : 'Semua sistem berjalan dengan baik. Tidak ada transaksi yang menunggu review.'}
             </p>
           </div>
-          <button
-            onClick={refreshData}
-            className="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg transition-colors flex items-center gap-2"
-          >
-            <FaChartLine className="w-4 h-4" />
-            Refresh
-          </button>
         </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         {stats.map((stat, index) => {
           const Icon = stat.icon
           return (
@@ -205,7 +217,8 @@ export default function DashboardPage() {
               key={index}
               className="bg-white rounded-xl p-6 shadow-sm border border-blue-100 hover:shadow-md transition-shadow duration-200"
             >
-              <div className="flex justify-between items-start">
+              {/* Buat tampilan md keatas */}
+              <div className="hidden md:flex flex justify-between items-start">
                 <div>
                   <p className="text-gray-600 text-sm font-medium">
                     {stat.title}
@@ -217,6 +230,25 @@ export default function DashboardPage() {
                 </div>
                 <div className={`${stat.color} p-3 rounded-xl`}>
                   <Icon className="w-6 h-6 text-white" />
+                </div>
+              </div>
+
+              {/* Buat mobile */}
+
+              <div className=" md:hidden flex flex-col justify-center items-center gap-2">
+                <div className="flex flex-row gap-3 items-center justify-center">
+                  <div className={`${stat.color} p-2 rounded-xl `}>
+                    <Icon className="w-4 h-4 text-white" />
+                  </div>
+                  <p className="text-2xl font-bold text-gray-900 ">
+                    {stat.value}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-gray-700 text-xs font-semibold text-center">
+                    {stat.title}
+                  </p>
                 </div>
               </div>
             </div>
@@ -300,20 +332,31 @@ export default function DashboardPage() {
                         {/* Medical Staff and Date */}
                         <div className="flex items-center justify-between text-xs text-gray-500 mt-2">
                           <div className="flex items-center gap-1 flex-wrap">
-                            {transaction.nurse_name && (
-                              <span className="bg-blue-50 px-2 py-1 rounded">
-                                👨‍⚕️ {transaction.nurse_name}
-                              </span>
-                            )}
-                            {transaction.doctor_name &&
-                              transaction.nurse_name && (
+                            {/* Jika perawat ada dan NAMANYA BERBEDA dari dokter → tampilkan */}
+                            {transaction.nurse_name &&
+                              transaction.nurse_name !==
+                                transaction.doctor_name && (
+                                <span className="bg-blue-50 px-2 py-1 rounded">
+                                  👨‍⚕️ {transaction.nurse_name}
+                                </span>
+                              )}
+
+                            {/* Titik pemisah hanya tampil jika kedua nama ada & berbeda */}
+                            {transaction.nurse_name &&
+                              transaction.doctor_name &&
+                              transaction.nurse_name !==
+                                transaction.doctor_name && (
                                 <span className="mx-1 text-gray-300">•</span>
                               )}
+
+                            {/* Dokter selalu tampil jika ada */}
                             {transaction.doctor_name && (
                               <span className="bg-purple-50 px-2 py-1 rounded">
                                 👩‍⚕️ {transaction.doctor_name}
                               </span>
                             )}
+
+                            {/* Jika keduanya tidak ada */}
                             {!transaction.nurse_name &&
                               !transaction.doctor_name && (
                                 <span className="text-gray-400 italic">
@@ -321,6 +364,7 @@ export default function DashboardPage() {
                                 </span>
                               )}
                           </div>
+
                           <span className="bg-gray-50 px-2 py-1 rounded border flex-shrink-0 ml-2">
                             📅{' '}
                             {new Date(
@@ -365,7 +409,7 @@ export default function DashboardPage() {
               Aksi Cepat
             </h2>
             <div className="grid grid-cols-2 gap-4">
-              <button
+              {/* <button
                 className="p-4 border-2 border-dashed border-blue-200 rounded-xl text-blue-600 hover:bg-blue-50 transition-colors duration-200 flex flex-col items-center justify-center"
                 onClick={() => (window.location.href = '/transactions/new')}
               >
@@ -373,18 +417,26 @@ export default function DashboardPage() {
                 <span className="font-medium text-sm text-center">
                   Buat Transaksi ECG
                 </span>
-              </button>
+              </button> */}
 
               <button
                 className="p-4 border-2 border-dashed border-blue-200 rounded-xl text-blue-600 hover:bg-blue-50 transition-colors duration-200 flex flex-col items-center justify-center"
-                onClick={() => (window.location.href = '/transactions')}
+                onClick={() => (window.location.href = '/dashboard/transaction')}
               >
                 <FaChartLine className="w-8 h-8 mb-2" />
                 <span className="font-medium text-sm text-center">
                   Lihat Semua Transaksi
                 </span>
               </button>
-
+              <button
+                className="p-4 border-2 border-dashed border-blue-200 rounded-xl text-blue-600 hover:bg-blue-50 transition-colors duration-200 flex flex-col items-center justify-center"
+                onClick={() => (window.location.href = '/dashboard/organization')}
+              >
+                <FaBuilding className="w-8 h-8 mb-2" />
+                <span className="font-medium text-sm text-center">
+                  Organisasi
+                </span>
+              </button>
             </div>
           </div>
 

@@ -1,11 +1,9 @@
 // components/LeftNavbar.tsx
 'use client'
 
-import { useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
+import { MdSpaceDashboard } from "react-icons/md";
 import {
-  FaTachometerAlt,
-  FaExchangeAlt,
   FaBuilding,
   FaChevronLeft,
   FaChevronRight,
@@ -31,7 +29,7 @@ export default function LeftNavbar({
     { 
       id: 'dashboard', 
       name: 'Dashboard', 
-      icon: FaTachometerAlt, 
+      icon: MdSpaceDashboard, 
       path: '/dashboard'
     },
     { 

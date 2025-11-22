@@ -26,8 +26,7 @@ export default function Page() {
       } else {
         setUser(null)
       }
-    } catch (err) {
-      console.error('Failed to fetch user:', err)
+    } catch  {
       setUser(null)
     } finally {
       setLoading(false)
@@ -39,10 +38,6 @@ export default function Page() {
     fetchUser()
   }, [])
 
-  const handleLogout = async () => {
-    await fetch('/api/logout', { method: 'POST' })
-    setUser(null)
-  }
 
   return (
     <div className="min-h-screen bg-gray-50 font-inter">
@@ -57,7 +52,7 @@ export default function Page() {
             {loading ? (
               <span className="text-gray-500 text-sm">Loading...</span>
             ) : user ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1 md:gap-3">
                 <Image
                   src={user.picture_url || '/default-avatar.png'}
                   alt="Profile"
@@ -66,12 +61,12 @@ export default function Page() {
                   className="rounded-full border border-gray-200"
                 />
 
-                <span className="font-medium text-gray-700">
+                <span className="hidden md:block font-medium text-gray-700">
                   {user.name || user.username || user.email}
                 </span>
 
                 <Link href="/dashboard">
-                  <div className="px-3 py-2 text-center bg-gray-800 text-white rounded-lg ml-4 cursor-pointer hover:bg-gray-700 ">
+                  <div className="px-3 py-2 text-center bg-blue-800 text-white rounded-lg ml-4 cursor-pointer hover:bg-blue-700 ">
                     Dashboard
                   </div>
                 </Link>
@@ -94,23 +89,23 @@ export default function Page() {
       <main>
         {/* ===== Hero Section ===== */}
         <section className="bg-blue-800 text-white">
-  <div className="container mx-auto px-6 py-24 text-center">
-    <h1 className="text-4xl md:text-5xl font-extrabold mb-4">
-      Deteksi Dini Gagal Jantung. Didukung AI.
-    </h1>
-    <p className="text-lg md:text-xl text-blue-100 max-w-3xl mx-auto mb-8">
-      Transformasikan Elektrokardiogram (EKG) standar Anda menjadi alat
-      skrining penurunan Fraksi Ejeksi Ventrikel Kiri (LVEF ≤40%)
-      yang akurat, cepat, dan terjangkau.
-    </p>
+          <div className="container mx-auto px-6 py-24 text-center">
+            <h1 className="text-4xl md:text-5xl font-extrabold mb-4">
+              Deteksi Dini Gagal Jantung. Didukung AI.
+            </h1>
+            <p className="text-lg md:text-xl text-blue-100 max-w-3xl mx-auto mb-8">
+              Transformasikan Elektrokardiogram (EKG) standar Anda menjadi alat
+              skrining penurunan Fraksi Ejeksi Ventrikel Kiri (LVEF ≤40%) yang
+              akurat, cepat, dan terjangkau.
+            </p>
 
-    <Link href="/register-hospital">
-      <div className="inline-block bg-white text-blue-800 font-bold py-3 px-8 rounded-full text-lg hover:bg-gray-100 transition duration-300 shadow-lg">
-        Daftar Rumah Sakit
-      </div>
-    </Link>
-  </div>
-</section>
+            <Link href="/register-hospital">
+              <div className="inline-block bg-white text-blue-800 font-bold py-3 px-8 rounded-full text-lg hover:bg-gray-100 transition duration-300 shadow-lg">
+                Daftar Rumah Sakit
+              </div>
+            </Link>
+          </div>
+        </section>
 
         {/* ===== Problem Section ===== */}
         <section className="py-20 bg-white">

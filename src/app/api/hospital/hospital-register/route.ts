@@ -23,8 +23,8 @@ export async function POST(req: Request) {
 
     const data = await res.json()
     return NextResponse.json(data, { status: res.status })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error creating hospital:', error)
-    return NextResponse.json({ detail: 'Internal Server Error' }, { status: 500 })
+    return NextResponse.json({ detail: `Internal server error: ${error}` }, { status: 500 })
   }
 }

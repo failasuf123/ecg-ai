@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       }, { status: res.status })
     }
     
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error in making AI prediction:', error)
     return NextResponse.json({
       success: false,
