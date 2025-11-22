@@ -1,9 +1,13 @@
+
+import { PendingInvitation } from '@/types/Invitation'
 import { motion } from 'framer-motion'
 import { JSX } from 'react'
 import { FaArrowLeft, FaCheck, FaHospital, FaUser, FaCalendarDay, FaExclamationTriangle, FaKey } from 'react-icons/fa'
 
+
+
 interface AcceptInvitationFormProps {
-  invitation: any
+  invitation: PendingInvitation 
   invitationCode: string
   setInvitationCode: (code: string) => void
   onAccept: () => void

@@ -40,3 +40,5 @@ export interface InvitationResponse {
   detail?: string
   total_pending?: number
 }
+
+// yang barusan dibuat

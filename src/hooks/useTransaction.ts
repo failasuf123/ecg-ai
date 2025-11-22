@@ -18,8 +18,8 @@ interface Doctor {
 interface CreateTransactionData {
   patient_name: string;
   medical_record_number: string;
-  hospital_id?: string;
-  doctor_id?: string;
+  hospital_id?: string | null;  
+  doctor_id?: string | null;    
 }
 
 interface TransactionResponse {

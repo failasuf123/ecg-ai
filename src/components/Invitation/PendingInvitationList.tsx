@@ -1,12 +1,14 @@
+import { PendingInvitation  } from '@/types/Invitation'
 import { motion } from 'framer-motion'
 import { JSX } from 'react'
 import { FaExclamationTriangle, FaCalendarDay, FaUser, FaClock, FaArrowRight } from 'react-icons/fa'
 
+
 interface PendingInvitationsListProps {
-  invitations: any[]
+  invitations: PendingInvitation []
   loading: boolean
   error: string | null
-  onInvitationClick: (invitation: any) => void
+  onInvitationClick: (invitation: PendingInvitation ) => void
   onRetry: () => void
   getRoleIcon: (role: string) => JSX.Element
   calculateDaysUntilExpiry: (expiresAt: string) => number

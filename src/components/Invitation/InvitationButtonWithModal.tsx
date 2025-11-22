@@ -13,10 +13,13 @@ import {
 import { usePendingInvitation } from '@/hooks/usePendingInvitation'
 import { AcceptInvitationForm } from './AcceptInvitationForm'
 import { PendingInvitationsList } from './PendingInvitationList'
+import { PendingInvitation } from '@/types/Invitation'
+
+
 
 export default function InvitationButtonWithModal() {
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedInvitation, setSelectedInvitation] = useState<any>(null)
+  const [selectedInvitation, setSelectedInvitation] =  useState<PendingInvitation  | null>(null)
   const [invitationCode, setInvitationCode] = useState('')
   
   const { 
@@ -45,7 +48,7 @@ export default function InvitationButtonWithModal() {
     }
   }
 
-  const handleInvitationClick = (invitation: any) => {
+  const handleInvitationClick = (invitation: PendingInvitation ) => {
     setSelectedInvitation(invitation)
     setInvitationCode('') // Reset kode setiap kali pilih undangan baru
   }
