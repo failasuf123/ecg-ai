@@ -1,5 +1,5 @@
 // src/hooks/useOrganization.ts
-import { HospitalDetail, HospitalSummary, HospitalsResponse } from '@/types/OrganizationTypes'
+import { HospitalDetail, HospitalSummary } from '@/types/OrganizationTypes'
 import { useState, useEffect } from 'react'
 
 

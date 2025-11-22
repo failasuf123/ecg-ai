@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState, useRef, useEffect } from 'react'
-import { FaUserCircle, FaSignOutAlt, FaHospital, FaSpinner } from 'react-icons/fa'
+import { FaUserCircle, FaSignOutAlt, FaSpinner } from 'react-icons/fa'
 
 interface User {
   id_user: string
@@ -93,17 +93,17 @@ export default function Header() {
       .slice(0, 2)
   }
 
-  const getRoleDisplay = (role?: string) => {
-    if (!role) return 'User'
+  // const getRoleDisplay = (role?: string) => {
+  //   if (!role) return 'User'
     
-    const roleMap: { [key: string]: string } = {
-      'dokter': 'Dokter',
-      'perawat': 'Perawat',
-      'admin_rs': 'Admin Rumah Sakit'
-    }
+  //   const roleMap: { [key: string]: string } = {
+  //     'dokter': 'Dokter',
+  //     'perawat': 'Perawat',
+  //     'admin_rs': 'Admin Rumah Sakit'
+  //   }
     
-    return roleMap[role] || role
-  }
+  //   return roleMap[role] || role
+  // }
 
   return (
     <header className="bg-white shadow-sm border-b border-blue-200">

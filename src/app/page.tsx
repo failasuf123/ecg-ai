@@ -26,7 +26,7 @@ export default function Page() {
       } else {
         setUser(null)
       }
-    } catch (err) {
+    } catch  {
       setUser(null)
     } finally {
       setLoading(false)
@@ -38,10 +38,6 @@ export default function Page() {
     fetchUser()
   }, [])
 
-  const handleLogout = async () => {
-    await fetch('/api/logout', { method: 'POST' })
-    setUser(null)
-  }
 
   return (
     <div className="min-h-screen bg-gray-50 font-inter">

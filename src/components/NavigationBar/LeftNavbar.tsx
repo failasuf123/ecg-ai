@@ -1,12 +1,9 @@
 // components/LeftNavbar.tsx
 'use client'
 
-import { useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { MdSpaceDashboard } from "react-icons/md";
 import {
-  FaTachometerAlt,
-  FaExchangeAlt,
   FaBuilding,
   FaChevronLeft,
   FaChevronRight,

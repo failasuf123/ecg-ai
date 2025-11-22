@@ -5,11 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { 
   FaEnvelope, 
   FaTimes, 
-  FaCheck, 
-  FaClock,
   FaUser,
-  FaHospital,
-  FaCalendarDay,
   FaUserShield,
   FaUserMd,
   FaUserNurse

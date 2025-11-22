@@ -1,6 +1,6 @@
 // src/hooks/useInvitation.ts
-import { useState, useEffect, useCallback } from 'react'
-import { HospitalInvitation, PendingInvitation, CreateInvitationRequest, AcceptInvitationRequest, InvitationResponse } from '@/types/Invitation'
+import { useState} from 'react'
+import { HospitalInvitation,  CreateInvitationRequest,  InvitationResponse } from '@/types/Invitation'
 
 export const useInvitation = () => {
   const [invitations, setInvitations] = useState<HospitalInvitation[]>([])

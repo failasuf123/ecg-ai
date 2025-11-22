@@ -22,7 +22,7 @@ export default function RegisterHospitalPage() {
           setIsAuthenticated(false);
           setShowModal(true);
         }
-      } catch (err) {
+      } catch  {
         setIsAuthenticated(false);
         setShowModal(true);
       }
