@@ -5,8 +5,10 @@ const BASE_URL = process.env.BACKEND_URL;
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> } 
 ) {
+  const { id } = await params; 
+  
   const accessToken = req.headers.get("cookie")
     ?.split("; ")
     .find((row) => row.startsWith("access_token="))
@@ -17,7 +19,7 @@ export async function GET(
   }
 
   try {
-    const res = await fetch(`${BASE_URL}/api/v1/management/admin-apps/${params.id}/`, {
+    const res = await fetch(`${BASE_URL}/api/v1/management/admin-apps/${id}/`, { 
       method: "GET",
       headers: {
         "Authorization": `Bearer ${accessToken}`,
@@ -37,8 +39,10 @@ export async function GET(
 
 export async function PATCH(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> } 
 ) {
+  const { id } = await params;
+  
   const accessToken = req.headers.get("cookie")
     ?.split("; ")
     .find((row) => row.startsWith("access_token="))
@@ -51,7 +55,7 @@ export async function PATCH(
   try {
     const body = await req.json();
     
-    const res = await fetch(`${BASE_URL}/api/v1/management/admin-apps/${params.id}/`, {
+    const res = await fetch(`${BASE_URL}/api/v1/management/admin-apps/${id}/`, { 
       method: "PATCH",
       headers: {
         "Authorization": `Bearer ${accessToken}`,
@@ -72,8 +76,10 @@ export async function PATCH(
 
 export async function DELETE(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> } 
 ) {
+  const { id } = await params; 
+  
   const accessToken = req.headers.get("cookie")
     ?.split("; ")
     .find((row) => row.startsWith("access_token="))
@@ -84,7 +90,7 @@ export async function DELETE(
   }
 
   try {
-    const res = await fetch(`${BASE_URL}/api/v1/management/admin-apps/${params.id}/`, {
+    const res = await fetch(`${BASE_URL}/api/v1/management/admin-apps/${id}/`, { 
       method: "DELETE",
       headers: {
         "Authorization": `Bearer ${accessToken}`,
