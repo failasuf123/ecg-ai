@@ -7,8 +7,10 @@ const BASE_URL = process.env.BACKEND_URL;
 
 export async function PATCH(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> } 
 ) {
+  const { id } = await params;
+  
   const accessToken = req.headers.get("cookie")
     ?.split("; ")
     .find((row) => row.startsWith("access_token="))
@@ -19,7 +21,7 @@ export async function PATCH(
   }
 
   try {
-    const res = await fetch(`${BASE_URL}/api/v1/management/hospitals/${params.id}/access/`, {
+    const res = await fetch(`${BASE_URL}/api/v1/management/hospitals/${id}/access/`, { 
       method: "PATCH",
       headers: {
         "Authorization": `Bearer ${accessToken}`,
