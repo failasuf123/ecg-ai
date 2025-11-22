@@ -1,12 +1,16 @@
-"use client"
+'use client'
 import { useUnverifiedOrganization } from '@/hooks/useOrganization'
 import Link from 'next/link'
 import React from 'react'
 
-function page() {
-  const { hospitalsUnverified, loadingUnverified, errorUnverified, refetchUnverified } = useUnverifiedOrganization()
+function Page() {
+  const {
+    hospitalsUnverified,
+    loadingUnverified,
+    errorUnverified,
+    refetchUnverified,
+  } = useUnverifiedOrganization()
 
-  
   if (loadingUnverified) {
     return (
       <div className="p-6">
@@ -40,10 +44,11 @@ function page() {
   }
 
   return (
-    <div>
+    <div className="p-3">
+      <div >
 
-      
-<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 ">
         {hospitalsUnverified.map((hospital) => (
           <Link
             key={hospital.id_hospital}
@@ -76,9 +81,8 @@ function page() {
           </Link>
         ))}
       </div>
-      
     </div>
   )
 }
 
-export default page
+export default Page

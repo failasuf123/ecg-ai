@@ -1,5 +1,4 @@
-export
-interface TransactionDetail {
+export interface TransactionDetail {
     id_ecg_transaction: string
     patient: {
       id_patient: string

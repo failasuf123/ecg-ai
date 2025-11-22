@@ -49,7 +49,6 @@ export default function SignInButton({ onLoginSuccess }: SignInButtonProps) {
           >
             <div className="flex items-center justify-center gap-3">
               <div className="w-6 h-6 border-3 border-gray-400 border-t-blue-500 rounded-full animate-spin" />
-              <span className="text-gray-700 font-medium text-sm">Memproses login...</span>
             </div>
           </button>
         ) : (

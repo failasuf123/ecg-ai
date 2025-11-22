@@ -3,10 +3,14 @@
 
 import { useRouter, usePathname } from 'next/navigation'
 import { 
-  FaTachometerAlt, 
-  FaExchangeAlt, 
   FaBuilding 
 } from 'react-icons/fa'
+
+import { MdSpaceDashboard } from "react-icons/md";
+
+
+import { BsFillHeartPulseFill } from "react-icons/bs";
+
 
 interface FooterNavbarProps {
   onOpenTransactionModal: () => void
@@ -20,14 +24,14 @@ export default function FooterNavbar({ onOpenTransactionModal }: FooterNavbarPro
     { 
       id: 'dashboard', 
       name: 'Dashboard', 
-      icon: FaTachometerAlt, 
+      icon: MdSpaceDashboard, 
       path: '/dashboard',
       type: 'link' as const
     },
     { 
       id: 'transaksi', 
       name: 'Transaksi', 
-      icon: FaExchangeAlt, 
+      icon: BsFillHeartPulseFill, 
       type: 'modal' as const
     },
     { 

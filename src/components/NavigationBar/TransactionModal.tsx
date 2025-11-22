@@ -1,7 +1,6 @@
-
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { FaTimes, FaUser, FaUsers, FaArrowLeft, FaSearch, FaCheck, FaBuilding, FaStethoscope, FaExclamationTriangle } from 'react-icons/fa'
 import { useTransaction } from '@/hooks/useTransaction'
@@ -24,6 +23,13 @@ interface Doctor {
   name: string;
   email: string;
   specialization?: string;
+}
+
+interface CreateTransactionRequest {
+  patient_name: string;
+  medical_record_number: string;
+  hospital_id?: string | null; // Tambahkan null
+  doctor_id?: string | null;   // Tambahkan null
 }
 
 export default function TransactionModal({ isOpen, onClose, userRole = 'nurse' }: TransactionModalProps) {
@@ -55,29 +61,8 @@ export default function TransactionModal({ isOpen, onClose, userRole = 'nurse' }
 
   const isFormValid = formData.patientName.trim() && formData.medicalRecordNumber.trim()
 
-  // Load user hospitals when modal opens
-  useEffect(() => {
-    if (isOpen && step === 'choose') {
-      loadUserHospitals()
-    }
-  }, [isOpen, step])
-
-  // Load doctors when organization is selected
-  useEffect(() => {
-    if (selected && selected !== 'individual' && userRole === 'nurse') {
-      loadHospitalDoctors(selected)
-    }
-  }, [selected, userRole])
-
-  // Handle error state
-  useEffect(() => {
-    if (error) {
-      setErrorMessage(error)
-      setShowErrorPopup(true)
-    }
-  }, [error])
-
-  const loadUserHospitals = async () => {
+  // Wrap functions with useCallback to prevent infinite re-renders
+  const loadUserHospitals = useCallback(async () => {
     try {
       const result = await getUserHospitals()
       if (result.success && result.data) {
@@ -87,9 +72,9 @@ export default function TransactionModal({ isOpen, onClose, userRole = 'nurse' }
       console.error('Failed to load hospitals:', err)
       setOrganizations([])
     }
-  }
+  }, [getUserHospitals])
 
-  const loadHospitalDoctors = async (hospitalId: string) => {
+  const loadHospitalDoctors = useCallback(async (hospitalId: string) => {
     try {
       const result = await getHospitalDoctors(hospitalId)
       if (result.success && result.data) {
@@ -101,7 +86,29 @@ export default function TransactionModal({ isOpen, onClose, userRole = 'nurse' }
       console.error('Failed to load doctors:', err)
       setDoctors([])
     }
-  }
+  }, [getHospitalDoctors])
+
+  // Load user hospitals when modal opens
+  useEffect(() => {
+    if (isOpen && step === 'choose') {
+      loadUserHospitals()
+    }
+  }, [isOpen, step, loadUserHospitals])
+
+  // Load doctors when organization is selected
+  useEffect(() => {
+    if (selected && selected !== 'individual' && userRole === 'nurse') {
+      loadHospitalDoctors(selected)
+    }
+  }, [selected, userRole, loadHospitalDoctors])
+
+  // Handle error state
+  useEffect(() => {
+    if (error) {
+      setErrorMessage(error)
+      setShowErrorPopup(true)
+    }
+  }, [error])
 
   const handleClose = () => {
     setStep('choose')
@@ -118,19 +125,20 @@ export default function TransactionModal({ isOpen, onClose, userRole = 'nurse' }
 
   const handleCreateTransaction = async () => {
     try {
-      const transactionData: any = {
+      // Buat object tanpa property yang optional
+      const transactionData: CreateTransactionRequest = {
         patient_name: formData.patientName,
         medical_record_number: formData.medicalRecordNumber,
       }
-
-      // Untuk transaksi rumah sakit
-      if (selected !== 'individual') {
+  
+      // Hanya tambahkan property jika ada nilai yang valid
+      if (selected && selected !== 'individual') {
         transactionData.hospital_id = selected
         if (selectedDoctor && userRole === 'nurse') {
           transactionData.doctor_id = selectedDoctor
         }
       }
-
+  
       const result = await createTransaction(transactionData)
       
       if (result.success && result.data) {
@@ -141,9 +149,10 @@ export default function TransactionModal({ isOpen, onClose, userRole = 'nurse' }
         router.push(`/dashboard/transaction/new/${transactionId}`)
         handleClose()
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to create transaction:', err)
-      setErrorMessage(err.message || 'Terjadi kesalahan saat membuat transaksi')
+      const errorMessage = err instanceof Error ? err.message : 'Terjadi kesalahan saat membuat transaksi'
+      setErrorMessage(errorMessage)
       setShowErrorPopup(true)
     }
   }

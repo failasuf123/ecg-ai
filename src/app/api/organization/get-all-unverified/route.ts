@@ -1,4 +1,4 @@
-// src/app/api/organization/get-all/route.ts
+// src/app/api/organization/get-all-unverified/route.ts
 import { NextResponse } from 'next/server'
 
 export async function GET(req: Request) {
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     }
 
     return NextResponse.json(data, { status: res.status })
-  } catch (error: any) {
+  } catch (error) {
     console.error('Error fetching user hospitals:', error)
     return NextResponse.json(
       { 

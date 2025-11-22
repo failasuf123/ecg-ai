@@ -1,55 +1,58 @@
-// /api/admin_manage/hospital
+// app/api/admin-manage/hospital/route.ts
+// GET - List Semua Hospital
+
 import { NextResponse } from "next/server";
 
 const BASE_URL = process.env.BACKEND_URL;
 
 export async function GET(req: Request) {
+  const accessToken = req.headers.get("cookie")
+    ?.split("; ")
+    .find((row) => row.startsWith("access_token="))
+    ?.split("=")[1];
+
+  if (!accessToken) {
+    return NextResponse.json({ detail: "Unauthorized" }, { status: 401 });
+  }
+
   try {
-    
-    const accessToken = req.headers.get('cookie')
-      ?.split('; ')
-      .find(row => row.startsWith('access_token='))
-      ?.split('=')[1]
-
-      console.log('accessToken:', accessToken);
-
-
-    if (!accessToken) {
-      return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
-    }
-
-    const res = await fetch(`${process.env.BACKEND_URL}/api/v1/management/hospitals/`, {
+    const res = await fetch(`${BASE_URL}/api/v1/management/hospitals/`, {
+      method: "GET",
       headers: {
-        Authorization: `Bearer ${accessToken}`,
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
       },
-    })
+    });
 
-    const data = await res.json()
-    return NextResponse.json(data, { status: res.status })
+    const data = await res.json();
+    return NextResponse.json(data, { status: res.status });
   } catch (error) {
-    console.error('Error fetching hospitals:', error)
-    return NextResponse.json({ detail: 'Internal Server Error' }, { status: 500 })
+    console.error( error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
   }
 }
 
-
 export async function POST(req: Request) {
+  const accessToken = req.headers.get("cookie")
+    ?.split("; ")
+    .find((row) => row.startsWith("access_token="))
+    ?.split("=")[1];
+
+  if (!accessToken) {
+    return NextResponse.json({ detail: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await req.json();
-    const accessToken = req.headers.get("cookie")
-      ?.split("; ")
-      .find((row) => row.startsWith("access_token="))
-      ?.split("=")[1];
-
-    if (!accessToken) {
-      return NextResponse.json({ detail: "Unauthorized" }, { status: 401 });
-    }
-
-    const res = await fetch(`${BASE_URL}/api/v1/management/hospitals/`, {
+    
+    const res = await fetch(`${BASE_URL}/api/v1/management/hospitals/create/`, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
         "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
     });
@@ -57,7 +60,10 @@ export async function POST(req: Request) {
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch (error) {
-    console.error("Error creating hospital:", error);
-    return NextResponse.json({ detail: "Internal Server Error" }, { status: 500 });
+    console.error( error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
   }
 }
