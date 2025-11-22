@@ -80,8 +80,13 @@ export default function HospitalRegisterForm() {
       setTimeout(() => {
         router.push("/dashboard/organization/unverified");
       }, 2000);
-    } catch (err: any) {
-      setMessage(err.message)
+    } catch (err: unknown) { 
+  
+      if (err instanceof Error) {
+        setMessage(err.message)
+      } else {
+        setMessage('Terjadi kesalahan yang tidak diketahui')
+      }
     } finally {
       setLoading(false)
     }

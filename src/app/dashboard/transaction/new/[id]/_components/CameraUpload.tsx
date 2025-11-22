@@ -16,7 +16,6 @@ interface CameraUploadProps {
 }
 
 export default function CameraUpload({
-  transactionId,
   onUploadError,
   onCancel,
   startUpload,

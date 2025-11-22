@@ -24,8 +24,8 @@ export default function CompleteProfilePage() {
 
       console.log('✅ Profile updated:', data.user);
       router.push('/dashboard');
-    } catch (err: any) {
-      alert(err.message);
+    } catch  {
+      alert('Gagal menyimpan profil');
     } finally {
       setIsLoading(false);
     }

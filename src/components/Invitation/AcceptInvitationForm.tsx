@@ -151,8 +151,7 @@ export function AcceptInvitationForm({
         </h4>
         <ul className="text-gray-600 text-sm space-y-1">
           <li>• Minta kode undangan ke admin rumah sakit</li>
-          <li>• Periksa email Anda untuk undangan otomatis</li>
-          <li>• Kode biasanya berformat "RS" diikuti 6 karakter</li>
+         
         </ul>
       </div>
     </motion.div>

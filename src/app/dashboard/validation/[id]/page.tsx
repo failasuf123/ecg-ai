@@ -1,7 +1,8 @@
 'use client';
 
-import {JSX, useEffect, useState} from 'react';
+import { JSX, useEffect, useState, useCallback } from 'react'; // Added useCallback
 import { useParams, useRouter } from 'next/navigation';
+import Image from 'next/image'; // Added for Next.js Image optimization
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_FASTAPI_URL || 'http://localhost:8001';
 
@@ -65,7 +66,6 @@ interface PageData {
 // ============================================================================
 // API SERVICE - BLACK BOX WRAPPER
 // ============================================================================
-
 
 class ValidationAPIService {
     private baseURL: string;
@@ -269,47 +269,6 @@ const getFileIcon = (fileType: string): JSX.Element => {
     );
 };
 
-const renderAttachmentPreview = (attachment: Attachment): JSX.Element | null => {
-    const lowerType = attachment.file_type.toLowerCase().replace('.', '');
-
-    if (['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(lowerType)) {
-        return (
-            <video
-                controls
-                className="w-full rounded-md"
-                style={{ maxHeight: '400px' }}
-            >
-                <source src={attachment.file_url} type={`video/${lowerType}`} />
-                Your browser does not support the video tag.
-            </video>
-        );
-    }
-
-    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(lowerType)) {
-        return (
-            <img
-                src={attachment.file_url}
-                alt={attachment.file_name}
-                className="w-full rounded-md object-contain"
-                style={{ maxHeight: '400px' }}
-            />
-        );
-    }
-
-    if (lowerType === 'pdf') {
-        return (
-            <iframe
-                src={attachment.file_url}
-                className="w-full rounded-md"
-                style={{ height: '500px' }}
-                title={attachment.file_name}
-            />
-        );
-    }
-
-    return null;
-};
-
 // ============================================================================
 // MAIN COMPONENT - The UI Layer
 // ============================================================================
@@ -343,10 +302,10 @@ export default function ValidationDetailPage() {
     const attachments = data?.attachments || [];
 
     // ========================================================================
-    // DATA FETCHING - SIMPLIFIED to single call
+    // DATA FETCHING - SIMPLIFIED to single call with useCallback
     // ========================================================================
 
-    const fetchData = async () => {
+    const fetchData = useCallback(async () => {
         try {
             setLoading(true);
             setError(null);
@@ -357,13 +316,13 @@ export default function ValidationDetailPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [apiService, transactionId]); // Added dependencies
 
     useEffect(() => {
         if (transactionId) {
             fetchData();
         }
-    }, [transactionId]);
+    }, [transactionId, fetchData]); // Added fetchData to dependencies
 
     // ========================================================================
     // EVENT HANDLERS - Business logic layer
@@ -449,7 +408,7 @@ export default function ValidationDetailPage() {
     };
 
     const handleDeleteAttachment = async (attachmentId: string, fileName: string) => {
-        if (!confirm(`Are you sure you want to delete "${fileName}"?`)) {
+        if (!confirm(`Are you sure you want to delete &quot;${fileName}&quot;?`)) {
             return;
         }
 
@@ -570,14 +529,6 @@ export default function ValidationDetailPage() {
                                     {transaction.id_ecg_transaction}
                                 </p>
                             </div>
-                            {/*<div>*/}
-                            {/*    <label className="text-sm font-medium text-gray-500">*/}
-                            {/*        Patient Name*/}
-                            {/*    </label>*/}
-                            {/*    <p className="text-sm text-gray-900">*/}
-                            {/*        {transaction.patient_name || 'Unknown'}*/}
-                            {/*    </p>*/}
-                            {/*</div>*/}
                             <div>
                                 <label className="text-sm font-medium text-gray-500">
                                     Created At
@@ -598,7 +549,6 @@ export default function ValidationDetailPage() {
                                     {transaction.is_referred ? 'Yes' : 'No'}
                                 </p>
                             </div>
-
 
                             {transaction.notes_nurse_to_doctor && (
                                 <div className="md:col-span-2">
@@ -657,11 +607,15 @@ export default function ValidationDetailPage() {
                                     key={file.id_ecg_file}
                                     className="border border-gray-200 rounded-lg p-4"
                                 >
-                                    <img
-                                        src={file.file_url}
-                                        alt={file.file_name}
-                                        className="w-full h-48 object-contain rounded-md mb-2"
-                                    />
+                                    <div className="w-full h-48 relative mb-2">
+                                        <Image
+                                            src={file.file_url}
+                                            alt={file.file_name}
+                                            fill
+                                            className="object-contain rounded-md"
+                                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                                        />
+                                    </div>
                                     <p className="text-sm font-medium text-gray-900">
                                         {file.file_name}
                                     </p>
@@ -957,7 +911,7 @@ export default function ValidationDetailPage() {
                                 No validation exists for this transaction.
                             </p>
                             <p className="text-sm text-gray-400">
-                                Click "Add Validation" to create one with diagnosis and supporting
+                                Click &quot;Add Validation&quot; to create one with diagnosis and supporting
                                 attachments.
                             </p>
                         </div>

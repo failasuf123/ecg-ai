@@ -18,6 +18,7 @@ import SideInformation from './_components/SideInformation'
 import { AIResult, TransactionDetail, ECGFile } from '@/types/Transaction'
 import CameraUpload from './_components/CameraUpload'
 
+// Definisikan tipe untuk uploaded file
 interface UploadedFile {
   ufsUrl?: string
   url?: string
@@ -46,85 +47,12 @@ export default function TransactionDetailPage() {
         handleUploadSuccess(res[0])
       }
     },
-    onUploadError: (error) => {
+    onUploadError: (error: Error) => {
       alert(`Upload Error: ${error.message}`)
     },
   })
 
-  const handleCameraUploadSuccess = async (fileUrl: string, transactionId: string) => {
-    await loadTransactionDetail(transactionId);
-    await handleAIPrediction(fileUrl, transactionId);
-  };
-
-  const handleCameraUploadError = (error: Error) => {
-    alert(`Error: ${error.message}`);
-  };
-
-  const handleUploadSuccess = async (uploadedFile: UploadedFile) => {
-    try {
-      const fileUrl = uploadedFile.ufsUrl || uploadedFile.url || uploadedFile.key
-
-      if (!fileUrl) {
-        throw new Error('Upload berhasil tetapi URL tidak ditemukan')
-      }
-
-      // Gunakan helper function untuk save ke database
-      const saveResult = await uploadECGFile({
-        transaction_id: id as string,
-        file_type: 'ECG_IMAGE',
-        storage_path: fileUrl,
-        content_type: 'image/jpeg',
-        file_size: uploadedFile.size
-          ? `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`
-          : 'Unknown',
-        
-      })
-
-      if (saveResult.success) {
-        alert('Foto berhasil diupload dan diproses!')
-        
-        // Refresh data dan proses AI prediction
-        if (id) {
-          await loadTransactionDetail(id as string)
-          await handleAIPrediction(fileUrl, id as string)
-        }
-      } else {
-        throw new Error(saveResult.message || 'Gagal menyimpan metadata file')
-      }
-    } catch  {
-      alert(`Error upload file`)
-    }
-  };
-
-  const handleAIPrediction = async (fileUrl: string, transactionId: string) => {
-    try {
-      const result = await processAIPrediction({
-        file_url: fileUrl,
-        transaction_id: transactionId,
-      })
-
-      if (result.success) {
-        alert('Prediksi AI berhasil diproses!')
-        loadTransactionDetail(transactionId)
-      } else {
-        throw new Error(result.message || 'Gagal memproses prediksi AI')
-      }
-    } catch  {
-      alert(`Error AI Prediction`)
-    }
-  }
-
-  
-  useEffect(() => {
-    if (id) {
-      loadTransactionDetail(id as string)
-    }
-  }, [id])
-
-
-
-
-  // 🆕 Perbaikan: Gunakan useCallback untuk menghindari dependency warning
+  // 🆕 PERBAIKAN: Tambahkan semua dependencies yang diperlukan
   const loadTransactionDetail = useCallback(async (transactionId: string) => {
     try {
       const result = await getTransactionDetail(transactionId)
@@ -139,7 +67,69 @@ export default function TransactionDetailPage() {
     }
   }, [getTransactionDetail])
 
-  // 🆕 Perbaikan: Tambahkan loadTransactionDetail ke dependency array
+  const handleAIPrediction = useCallback(async (fileUrl: string, transactionId: string) => {
+    try {
+      const result = await processAIPrediction({
+        file_url: fileUrl,
+        transaction_id: transactionId,
+      })
+
+      if (result.success) {
+        alert('Prediksi AI berhasil diproses!')
+        await loadTransactionDetail(transactionId) // 🆕 Tambahkan await
+      } else {
+        throw new Error(result.message || 'Gagal memproses prediksi AI')
+      }
+    } catch (error: unknown) {
+      console.error('AI Prediction error:', error)
+      alert(`Error AI Prediction`)
+    }
+  }, [processAIPrediction, loadTransactionDetail]) // 🆕 Tambahkan loadTransactionDetail ke dependencies
+
+  const handleUploadSuccess = useCallback(async (uploadedFile: UploadedFile) => {
+    try {
+      const fileUrl = uploadedFile.ufsUrl || uploadedFile.url || uploadedFile.key
+
+      if (!fileUrl) {
+        throw new Error('Upload berhasil tetapi URL tidak ditemukan')
+      }
+
+      const saveResult = await uploadECGFile({
+        transaction_id: id as string,
+        file_type: 'ECG_IMAGE',
+        storage_path: fileUrl,
+        content_type: 'image/jpeg',
+        file_size: uploadedFile.size
+          ? `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`
+          : 'Unknown',
+      })
+
+      if (saveResult.success) {
+        alert('Foto berhasil diupload dan diproses!')
+        
+        if (id) {
+          await loadTransactionDetail(id as string)
+          await handleAIPrediction(fileUrl, id as string)
+        }
+      } else {
+        throw new Error(saveResult.message || 'Gagal menyimpan metadata file')
+      }
+    } catch (error: unknown) {
+      console.error('Upload error:', error)
+      alert(`Error upload file`)
+    }
+  }, [id, uploadECGFile, loadTransactionDetail, handleAIPrediction]) // 🆕 Tambahkan semua dependencies
+
+  const handleCameraUploadSuccess = useCallback(async (fileUrl: string, transactionId: string) => {
+    await loadTransactionDetail(transactionId);
+    await handleAIPrediction(fileUrl, transactionId);
+  }, [loadTransactionDetail, handleAIPrediction]); // 🆕 Tambahkan dependencies
+
+  const handleCameraUploadError = useCallback((error: Error) => {
+    alert(`Error: ${error.message}`);
+  }, []);
+
+  // 🆕 PERBAIKAN: Dependency array yang benar
   useEffect(() => {
     if (id) {
       loadTransactionDetail(id as string)
@@ -158,8 +148,6 @@ export default function TransactionDetailPage() {
         return 'bg-green-100 text-green-800'
       case 'sent_to_doctor':
         return 'bg-purple-100 text-purple-800'
-      // case 'doctor_review':
-      //   return 'bg-orange-100 text-orange-800'
       case 'doctor_review':
         return 'bg-emerald-100 text-emerald-800'
       case 'completed':
@@ -181,7 +169,6 @@ export default function TransactionDetailPage() {
       case 'completed':
         return <FaCheckCircle className="w-4 h-4" />
       default:
-        // return <FaClock className="w-4 h-4" />
         return <FaCheckCircle className="w-4 h-4" />
     }
   }
@@ -231,10 +218,10 @@ export default function TransactionDetailPage() {
             Transaksi yang Anda cari tidak ditemukan.
           </p>
           <button
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/dashboard/transaction')} // 🆕 Perbaiki path
             className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
           >
-            Kembali ke Beranda
+            Kembali ke Daftar Transaksi
           </button>
         </div>
       </div>
@@ -423,19 +410,15 @@ export default function TransactionDetailPage() {
                                 >
                                   👁️ Lihat File
                                 </a>
-                                {/* <a
-                                  href={file.storage_path}
-                                  download
-                                  className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 text-xs sm:text-sm rounded-lg hover:bg-gray-50 transition-colors font-medium text-center"
-                                >
-                                  ⬇️ Download
-                                </a> */}
                               </div>
                             </div>
                           ))}
                         </div>
                         <div className="border-t pt-6">
-                          <button className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl flex items-center gap-2 justify-center">
+                          <button 
+                            onClick={() => setUploadMode('upload')}
+                            className="w-full sm:w-auto px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all duration-200 font-semibold text-sm sm:text-base shadow-lg hover:shadow-xl flex items-center gap-2 justify-center"
+                          >
                             <FaHeartbeat className="w-4 h-4" />
                             Upload File ECG Baru
                           </button>
@@ -481,20 +464,19 @@ export default function TransactionDetailPage() {
                                 if (res && res.length > 0) {
                                   const uploadedFile = res[0]
                                   try {
-                                    // Gunakan helper function
                                     const saveResult = await uploadECGFile({
                                       transaction_id: id as string,
                                       file_type: 'ECG_IMAGE',
                                       storage_path: uploadedFile.url,
-                                      content_type: uploadedFile.type,
-                                      file_size: `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`,
-                                      // file_name: uploadedFile.name,
+                                      content_type: uploadedFile.type || 'image/jpeg',
+                                      file_size: uploadedFile.size 
+                                        ? `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`
+                                        : 'Unknown',
                                     })
                   
                                     if (saveResult.success) {
                                       alert('File berhasil diupload!')
-                                      loadTransactionDetail(id as string)
-                                      // Gunakan helper function untuk AI prediction
+                                      await loadTransactionDetail(id as string)
                                       await handleAIPrediction(
                                         saveResult.data!.storage_path,
                                         id as string,
@@ -502,7 +484,8 @@ export default function TransactionDetailPage() {
                                     } else {
                                       alert(`Gagal: ${saveResult.message}`)
                                     }
-                                  } catch  {
+                                  } catch (error: unknown) {
+                                    console.error('Upload error:', error)
                                     alert(`Error`)
                                   }
                                 }
@@ -623,16 +606,13 @@ export default function TransactionDetailPage() {
 
               <div className="flex gap-2 sm:gap-3">
                 {transaction.status === 'unprocessed' && (
-                  <button className="w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm sm:text-base">
+                  <button 
+                    onClick={() => setActiveTab('ecg')}
+                    className="w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm sm:text-base"
+                  >
                     Upload ECG
                   </button>
                 )}
-                {/* {(transaction.status === 'ai_completed' ||
-                  transaction.status === 'completed') && (
-                  <button className="w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium text-sm sm:text-base">
-                    Download Laporan
-                  </button>
-                )} */}
               </div>
             </div>
           </div>
