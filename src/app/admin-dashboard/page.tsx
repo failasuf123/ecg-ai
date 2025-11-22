@@ -2,38 +2,24 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { LayoutDashboard, AlertCircle } from 'lucide-react' // Tambahan Icon
+import { LayoutDashboard, AlertCircle } from 'lucide-react'
 import HospitalList from './_components/HospitalList'
 import HospitalForm from './_components/HospitalForm'
+import { useAdminManagement } from '@/hooks/useAdminManagement'
 
 export default function AdminDashboardPage() {
-  const [hospitals, setHospitals] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const {
+    hospitals,
+    loading,
+    error,
+    loadInitialData,
+    createHospital,
+    toggleHospitalAccess
+  } = useAdminManagement()
 
   useEffect(() => {
-    const fetchHospitals = async () => {
-      try {
-        const res = await fetch('/api/admin_manage/hospital', {
-          credentials: 'include',
-        })
-
-        if (!res.ok) {
-          const data = await res.json()
-          throw new Error(data.detail || 'Gagal mengambil data rumah sakit.')
-        }
-
-        const data = await res.json()
-        setHospitals(Array.isArray(data) ? data : data.data)
-      } catch (err: any) {
-        setError(err.message)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchHospitals()
-  }, [])
+    loadInitialData()
+  }, [loadInitialData])
 
   if (loading) {
     return (
@@ -78,8 +64,11 @@ export default function AdminDashboardPage() {
 
         {/* Components Grid */}
         <div className="space-y-6">
-          <HospitalForm />
-          <HospitalList data={hospitals} />
+          <HospitalForm onCreateHospital={createHospital} />
+          <HospitalList 
+            data={hospitals} 
+            onToggleAccess={toggleHospitalAccess} 
+          />
         </div>
       </div>
     </div>

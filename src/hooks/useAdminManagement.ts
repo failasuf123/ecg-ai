@@ -18,7 +18,7 @@ export const useAdminManagement = () => {
       setLoading(true)
       setError(null)
       
-      const response = await fetch('/api/admin-manage/hospitals')
+      const response = await fetch('/api/admin_manage/hospital')
       const data = await response.json()
 
       if (!response.ok) {
@@ -42,7 +42,7 @@ export const useAdminManagement = () => {
       setActionLoading(true)
       setError(null)
       
-      const response = await fetch('/api/admin-manage/hospitals', {
+      const response = await fetch('/api/admin_manage/hospital', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -74,7 +74,7 @@ export const useAdminManagement = () => {
       setActionLoading(true)
       setError(null)
       
-      const response = await fetch(`/api/admin-manage/hospitals/${hospitalId}/access`, {
+      const response = await fetch(`/api/admin_manage/hospital/${hospitalId}/access`, {
         method: 'PATCH',
       })
 
@@ -102,6 +102,30 @@ export const useAdminManagement = () => {
     }
   }, [])
 
+  // Di useAdminManagement.ts - tambahkan fungsi ini
+const fetchHospitalDetail = useCallback(async (hospitalId: string): Promise<ApiResponse> => {
+  try {
+    setLoading(true)
+    setError(null)
+    
+    const response = await fetch(`/api/admin_manage/hospital/${hospitalId}`)
+    const data = await response.json()
+
+    if (!response.ok) {
+      throw new Error(data.error || data.detail || 'Failed to fetch hospital detail')
+    }
+
+    return { success: true, data }
+  } catch (err: unknown) {
+    const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred'
+    setError(errorMessage)
+    console.error('Error fetching hospital detail:', err)
+    return { success: false, error: errorMessage }
+  } finally {
+    setLoading(false)
+  }
+}, [])
+
   // === ADMIN APPS ===
 
   const fetchAdminApps = useCallback(async (): Promise<ApiResponse> => {
@@ -109,7 +133,7 @@ export const useAdminManagement = () => {
       setLoading(true)
       setError(null)
       
-      const response = await fetch('/api/admin-manage/admin-apps')
+      const response = await fetch('/api/admin_manage/admin-apps')
       const data = await response.json()
 
       if (!response.ok) {
@@ -133,7 +157,7 @@ export const useAdminManagement = () => {
       setActionLoading(true)
       setError(null)
       
-      const response = await fetch('/api/admin-manage/admin-apps', {
+      const response = await fetch('/api/admin_manage/admin-apps', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -165,7 +189,7 @@ export const useAdminManagement = () => {
       setActionLoading(true)
       setError(null)
       
-      const response = await fetch(`/api/admin-manage/admin-apps/${adminAppId}`, {
+      const response = await fetch(`/api/admin_manage/admin-apps/${adminAppId}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -202,7 +226,7 @@ export const useAdminManagement = () => {
       setActionLoading(true)
       setError(null)
       
-      const response = await fetch(`/api/admin-manage/admin-apps/${adminAppId}`, {
+      const response = await fetch(`/api/admin_manage/admin-apps/${adminAppId}`, {
         method: 'DELETE',
       })
 
@@ -257,7 +281,7 @@ export const useAdminManagement = () => {
     // Data
     hospitals,
     adminApps,
-    
+  
     // Loading states
     loading,
     actionLoading,
@@ -267,6 +291,8 @@ export const useAdminManagement = () => {
     fetchHospitals,
     createHospital,
     toggleHospitalAccess,
+    fetchHospitalDetail,
+    
     
     // Admin app actions
     fetchAdminApps,

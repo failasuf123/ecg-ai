@@ -203,7 +203,7 @@ const getUserHospitals = useCallback(async (): Promise<{ success: boolean; data?
     setError(null);
     
     try {
-      const response = await fetch(`/api/transaction/doctors-list/${hospitalId}`);
+      const response = await fetch(`/api/transaction/doctor-list/${hospitalId}`);
       const data = await response.json();
 
       if (!response.ok) {

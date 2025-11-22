@@ -1,4 +1,4 @@
-// app/api/admin-manage/hospitals/route.ts
+// app/api/admin-manage/hospital/route.ts
 // GET - List Semua Hospital
 
 import { NextResponse } from "next/server";
