@@ -25,6 +25,8 @@ export async function GET(req: Request) {
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch (error) {
+    console.error( error);
+
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
@@ -57,6 +59,7 @@ export async function POST(req: Request) {
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch (error) {
+    console.error( error);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

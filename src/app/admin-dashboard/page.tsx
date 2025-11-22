@@ -1,7 +1,7 @@
 // /admin-dashboard/page.tsx
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { LayoutDashboard, AlertCircle } from 'lucide-react'
 import HospitalList from './_components/HospitalList'
 import HospitalForm from './_components/HospitalForm'

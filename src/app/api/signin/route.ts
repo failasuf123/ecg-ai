@@ -38,7 +38,8 @@ export async function POST(request: NextRequest) {
       try {
         const errorData = await djangoResponse.json();
         errorDetail = errorData.detail || errorDetail;
-      } catch (e) {
+      } catch (error) {
+        console.error( error);
         errorDetail = djangoResponse.statusText;
       }
 
@@ -72,6 +73,7 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (error) {
+    console.error( error);
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
