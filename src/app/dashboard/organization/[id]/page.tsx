@@ -7,9 +7,9 @@ import { useParams } from 'next/navigation'
 import { useHospitalDetail } from '@/hooks/useOrganization'
 
 // Import Custom Components
-import OrganizationInfo from '@/app/dashboard/organization/[id]/_components/OrganizationInfo' // Sesuaikan path import
-import MembersList from '@/app/dashboard/organization/[id]/_components/MemberList' // Sesuaikan path import
-import QuickActions from '@/app/dashboard/organization/[id]/_components/QuickAction' // New Component
+import OrganizationInfo from '@/app/dashboard/organization/[id]/_components/OrganizationInfo' 
+import MembersList from '@/app/dashboard/organization/[id]/_components/MemberList' 
+import QuickActions from '@/app/dashboard/organization/[id]/_components/QuickAction'
 
 // Icons
 import {
@@ -19,7 +19,7 @@ import {
   MdContentCopy,
   MdEmail,
   MdWhatsapp,
-  MdWarningAmber
+  MdWarningAmber,
 } from 'react-icons/md'
 
 export default function OrganizationDetailPage() {
@@ -27,7 +27,7 @@ export default function OrganizationDetailPage() {
   const hospitalId = params.id as string
   const { hospital, loading, error } = useHospitalDetail(hospitalId)
   const [copiedField, setCopiedField] = useState<string | null>(null)
-  
+
   // Simulasi Role (Bisa diganti context session)
   const [userRole, setUserRole] = useState('admin_rs')
 
@@ -57,9 +57,16 @@ export default function OrganizationDetailPage() {
       <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
         <div className="text-center">
           <MdWarningAmber className="mx-auto text-red-400 mb-4" size={48} />
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Gagal Memuat Data</h2>
-          <p className="text-gray-500 mb-6">{error || 'Organisasi tidak ditemukan'}</p>
-          <Link href="/dashboard/organization" className="text-blue-600 hover:underline">
+          <h2 className="text-xl font-bold text-gray-900 mb-2">
+            Gagal Memuat Data
+          </h2>
+          <p className="text-gray-500 mb-6">
+            {error || 'Organisasi tidak ditemukan'}
+          </p>
+          <Link
+            href="/dashboard/organization"
+            className="text-blue-600 hover:underline"
+          >
             &larr; Kembali ke Organisasi
           </Link>
         </div>
@@ -72,7 +79,6 @@ export default function OrganizationDetailPage() {
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-8 font-sans">
       <div className="max-w-7xl mx-auto space-y-6">
-        
         {/* Header Section */}
         <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
           <div>
@@ -114,7 +120,7 @@ export default function OrganizationDetailPage() {
         </div>
 
         {/* Quick Actions Bar (Top Placement) */}
-        <QuickActions 
+        <QuickActions
           hospitalId={hospitalId}
           isInactive={isInactive}
           userRole={userRole}
@@ -123,10 +129,13 @@ export default function OrganizationDetailPage() {
         {/* Grid Content */}
         {/* Jika Active: Konten ambil full width (lg:grid-cols-1) biar rapi karena sidebar kosong */}
         {/* Jika Inactive: Konten ambil 2/3, Sidebar ambil 1/3 */}
-        <div className={`grid grid-cols-1 ${isInactive ? 'lg:grid-cols-3' : ''} gap-6 md:gap-8`}>
-          
+        <div
+          className={`grid grid-cols-1 ${isInactive ? 'lg:grid-cols-3' : ''} gap-6 md:gap-8`}
+        >
           {/* LEFT COLUMN (Details & Members) */}
-          <div className={`${isInactive ? 'lg:col-span-2' : 'w-full'} space-y-6`}>
+          <div
+            className={`${isInactive ? 'lg:col-span-2' : 'w-full'} space-y-6`}
+          >
             <OrganizationInfo hospital={hospital} />
             <MembersList members={hospital.hospital_users} />
           </div>
@@ -142,8 +151,12 @@ export default function OrganizationDetailPage() {
                       <MdWarningAmber size={20} />
                     </div>
                     <div>
-                      <h3 className="text-sm font-bold text-red-900">Verifikasi Diperlukan</h3>
-                      <p className="text-xs text-red-700 mt-0.5">Hubungi admin untuk aktivasi fitur.</p>
+                      <h3 className="text-sm font-bold text-red-900">
+                        Verifikasi Diperlukan
+                      </h3>
+                      <p className="text-xs text-red-700 mt-0.5">
+                        Hubungi admin untuk aktivasi fitur.
+                      </p>
                     </div>
                   </div>
                 </div>
@@ -152,21 +165,43 @@ export default function OrganizationDetailPage() {
                   {/* Admin Contact Info (Dummy) */}
                   <div className="pb-4 border-b border-gray-100">
                     <p className="text-xs text-gray-500">Admin Kontak:</p>
-                    <p className="text-sm font-medium text-gray-900">Failasuf Indi Marsendy</p>
+                    <p className="text-sm font-medium text-gray-900">
+                      Failasuf Indi Marsendy
+                    </p>
                   </div>
 
                   {/* Whatsapp Button */}
                   <div className="group relative bg-gray-50 rounded-lg p-3 hover:bg-green-50 border border-transparent hover:border-green-200 transition-all">
                     <div className="flex justify-between items-center mb-1">
                       <div className="flex items-center gap-2 text-green-700">
-                         <MdWhatsapp /> <span className="text-xs font-bold uppercase">WhatsApp</span>
+                        <MdWhatsapp />{' '}
+                        <span className="text-xs font-bold uppercase">
+                          WhatsApp
+                        </span>
                       </div>
-                      {copiedField === 'wa' && <span className="text-xs text-green-600 font-bold">Copied!</span>}
+                      {copiedField === 'wa' && (
+                        <span className="text-xs text-green-600 font-bold">
+                          Copied!
+                        </span>
+                      )}
                     </div>
-                    <p className="text-sm font-mono text-gray-800 mb-2">082223278363</p>
+                    <p className="text-sm font-mono text-gray-800 mb-2">
+                      082223278363
+                    </p>
                     <div className="flex gap-2">
-                      <a href="https://wa.me/6282223278363" target="_blank" className="flex-1 text-center text-xs py-1.5 bg-green-600 text-white rounded hover:bg-green-700 transition-colors">Chat</a>
-                      <button onClick={() => handleCopy('082223278363', 'wa')} className="px-3 py-1.5 bg-white border rounded hover:bg-gray-100 transition-colors"><MdContentCopy size={14}/></button>
+                      <a
+                        href="https://wa.me/6282223278363"
+                        target="_blank"
+                        className="flex-1 text-center text-xs py-1.5 bg-green-600 text-white rounded hover:bg-green-700 transition-colors"
+                      >
+                        Chat
+                      </a>
+                      <button
+                        onClick={() => handleCopy('082223278363', 'wa')}
+                        className="px-3 py-1.5 bg-white border rounded hover:bg-gray-100 transition-colors"
+                      >
+                        <MdContentCopy size={14} />
+                      </button>
                     </div>
                   </div>
 
@@ -174,14 +209,35 @@ export default function OrganizationDetailPage() {
                   <div className="group relative bg-gray-50 rounded-lg p-3 hover:bg-blue-50 border border-transparent hover:border-blue-200 transition-all">
                     <div className="flex justify-between items-center mb-1">
                       <div className="flex items-center gap-2 text-blue-700">
-                         <MdEmail /> <span className="text-xs font-bold uppercase">Email</span>
+                        <MdEmail />{' '}
+                        <span className="text-xs font-bold uppercase">
+                          Email
+                        </span>
                       </div>
-                      {copiedField === 'email' && <span className="text-xs text-blue-600 font-bold">Copied!</span>}
+                      {copiedField === 'email' && (
+                        <span className="text-xs text-blue-600 font-bold">
+                          Copied!
+                        </span>
+                      )}
                     </div>
-                    <p className="text-sm font-mono text-gray-800 mb-2 truncate">failasufindi123@gmail.com</p>
+                    <p className="text-sm font-mono text-gray-800 mb-2 truncate">
+                      failasufindi123@gmail.com
+                    </p>
                     <div className="flex gap-2">
-                      <a href="mailto:failasufindi123@gmail.com" className="flex-1 text-center text-xs py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">Email</a>
-                      <button onClick={() => handleCopy('failasufindi123@gmail.com', 'email')} className="px-3 py-1.5 bg-white border rounded hover:bg-gray-100 transition-colors"><MdContentCopy size={14}/></button>
+                      <a
+                        href="mailto:failasufindi123@gmail.com"
+                        className="flex-1 text-center text-xs py-1.5 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors"
+                      >
+                        Email
+                      </a>
+                      <button
+                        onClick={() =>
+                          handleCopy('failasufindi123@gmail.com', 'email')
+                        }
+                        className="px-3 py-1.5 bg-white border rounded hover:bg-gray-100 transition-colors"
+                      >
+                        <MdContentCopy size={14} />
+                      </button>
                     </div>
                   </div>
                 </div>

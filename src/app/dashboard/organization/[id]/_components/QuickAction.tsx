@@ -34,7 +34,7 @@ export default function QuickActions({ hospitalId, isInactive, userRole }: Quick
     {
       label: 'Manage Members',
       icon: MdManageAccounts,
-      path: `/dashboard/access/manage-members?id=${hospitalId}`,
+      path: `/dashboard/organization/${hospitalId}/access/manage-members`,
       adminOnly: true,
       color: 'text-indigo-600',
       bg: 'bg-indigo-50 hover:bg-indigo-100'
@@ -42,7 +42,7 @@ export default function QuickActions({ hospitalId, isInactive, userRole }: Quick
     {
       label: 'Validation',
       icon: MdFactCheck,
-      path: `/dashboard/validation-ai?id=${hospitalId}`,
+      path: `/dashboard/validation`,
       adminOnly: false,
       color: 'text-teal-600',
       bg: 'bg-teal-50 hover:bg-teal-100'
