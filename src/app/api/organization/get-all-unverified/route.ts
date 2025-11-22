@@ -1,4 +1,4 @@
-// src/app/api/organization/get-all/route.ts
+// src/app/api/organization/get-all-unverified/route.ts
 import { NextResponse } from 'next/server'
 
 export async function GET(req: Request) {

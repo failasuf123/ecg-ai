@@ -139,8 +139,10 @@ export default function TransactionDetailPage() {
         return 'bg-green-100 text-green-800'
       case 'sent_to_doctor':
         return 'bg-purple-100 text-purple-800'
+      // case 'doctor_review':
+      //   return 'bg-orange-100 text-orange-800'
       case 'doctor_review':
-        return 'bg-orange-100 text-orange-800'
+        return 'bg-emerald-100 text-emerald-800'
       case 'completed':
         return 'bg-emerald-100 text-emerald-800'
       default:
@@ -160,7 +162,8 @@ export default function TransactionDetailPage() {
       case 'completed':
         return <FaCheckCircle className="w-4 h-4" />
       default:
-        return <FaClock className="w-4 h-4" />
+        // return <FaClock className="w-4 h-4" />
+        return <FaCheckCircle className="w-4 h-4" />
     }
   }
 
@@ -401,13 +404,13 @@ export default function TransactionDetailPage() {
                                 >
                                   👁️ Lihat File
                                 </a>
-                                <a
+                                {/* <a
                                   href={file.storage_path}
                                   download
                                   className="flex-1 px-3 py-2 border border-gray-300 text-gray-700 text-xs sm:text-sm rounded-lg hover:bg-gray-50 transition-colors font-medium text-center"
                                 >
                                   ⬇️ Download
-                                </a>
+                                </a> */}
                               </div>
                             </div>
                           ))}
@@ -605,12 +608,12 @@ export default function TransactionDetailPage() {
                     Upload ECG
                   </button>
                 )}
-                {(transaction.status === 'ai_completed' ||
+                {/* {(transaction.status === 'ai_completed' ||
                   transaction.status === 'completed') && (
                   <button className="w-full sm:w-auto px-4 sm:px-6 py-2 sm:py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium text-sm sm:text-base">
                     Download Laporan
                   </button>
-                )}
+                )} */}
               </div>
             </div>
           </div>

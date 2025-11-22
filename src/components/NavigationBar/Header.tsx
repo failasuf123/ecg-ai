@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, useRef, useEffect } from 'react'
 import { FaUserCircle, FaSignOutAlt, FaHospital, FaSpinner } from 'react-icons/fa'
 
@@ -109,14 +110,17 @@ export default function Header() {
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <div className="flex items-center">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-blue-800 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">AI</span>
+          <Link href="/">
+
+            <div className="flex items-center">
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-blue-800 rounded-lg flex items-center justify-center">
+                  <span className="text-white font-bold text-sm">AI</span>
+                </div>
+                <span className="text-xl font-bold text-blue-800">AI ECG</span>
               </div>
-              <span className="text-xl font-bold text-blue-800">AI ECG</span>
             </div>
-          </div>
+          </Link>
 
           {/* Profile Dropdown */}
           <div className="relative" ref={dropdownRef}>
@@ -157,9 +161,9 @@ export default function Header() {
                     <p className="font-semibold text-gray-900 text-sm">
                       {userData.user.name}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    {/* <p className="text-xs text-gray-500">
                       {userData.user.current_role ? getRoleDisplay(userData.user.current_role) : 'User'}
-                    </p>
+                    </p> */}
                   </div>
                 </div>
               ) : (
@@ -196,17 +200,17 @@ export default function Header() {
                       <p className="text-sm text-gray-500 truncate">
                         {userData.user.email}
                       </p>
-                      {userData.user.current_role && (
+                      {/* {userData.user.current_role && (
                         <span className="inline-block mt-1 px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full">
                           {getRoleDisplay(userData.user.current_role)}
                         </span>
-                      )}
+                      )} */}
                     </div>
                   </div>
                 </div>
 
                 {/* Hospitals Section */}
-                {userData.hospitals.length > 0 && (
+                {/* {userData.hospitals.length > 0 && (
                   <div className="px-4 py-3 border-b border-gray-100">
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
                       Rumah Sakit
@@ -228,7 +232,7 @@ export default function Header() {
                       )}
                     </div>
                   </div>
-                )}
+                )} */}
 
                 {/* Profile Completion Status */}
                 {/* {!userData.is_profile_complete && (

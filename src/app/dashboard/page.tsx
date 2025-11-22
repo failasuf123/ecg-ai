@@ -4,10 +4,10 @@
 import { useEffect } from 'react'
 import {
   FaHeartbeat,
-  FaUsers,
   FaChartLine,
   FaCalendarCheck,
   FaStethoscope,
+  FaBuilding,
 } from 'react-icons/fa'
 import { useDashboard } from '@/hooks/useDashboard'
 import Link from 'next/link'
@@ -71,17 +71,23 @@ export default function DashboardPage() {
       },
       failed: { color: 'bg-red-100 text-red-800', text: 'Gagal Diproses AI' },
       ai_completed: {
-        color: 'bg-green-100 text-green-800',
-        text: 'Hasil AI Selesai',
+        color: 'bg-emerald-100 text-emerald-800', text: 'Transaksi Individu Selesai' 
       },
+      // ai_completed: {
+      //   color: 'bg-green-100 text-green-800',
+      //   text: 'Hasil AI Selesai',
+      // },
       sent_to_doctor: {
         color: 'bg-yellow-100 text-yellow-800',
         text: 'Dikirim ke Dokter',
       },
       doctor_review: {
-        color: 'bg-purple-100 text-purple-800',
-        text: 'Sedang Direview',
+        color: 'bg-emerald-100 text-emerald-800', text: 'Transaksi Organisasi Selesai' 
       },
+      // doctor_review: {
+      //   color: 'bg-purple-100 text-purple-800',
+      //   text: 'Sedang Direview',
+      // },
       completed: { color: 'bg-emerald-100 text-emerald-800', text: 'Selesai' },
     }
 
@@ -325,36 +331,39 @@ export default function DashboardPage() {
 
                         {/* Medical Staff and Date */}
                         <div className="flex items-center justify-between text-xs text-gray-500 mt-2">
-                        <div className="flex items-center gap-1 flex-wrap">
-  {/* Jika perawat ada dan NAMANYA BERBEDA dari dokter → tampilkan */}
-  {transaction.nurse_name &&
-    transaction.nurse_name !== transaction.doctor_name && (
-      <span className="bg-blue-50 px-2 py-1 rounded">
-        👨‍⚕️ {transaction.nurse_name}
-      </span>
-    )}
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {/* Jika perawat ada dan NAMANYA BERBEDA dari dokter → tampilkan */}
+                            {transaction.nurse_name &&
+                              transaction.nurse_name !==
+                                transaction.doctor_name && (
+                                <span className="bg-blue-50 px-2 py-1 rounded">
+                                  👨‍⚕️ {transaction.nurse_name}
+                                </span>
+                              )}
 
-  {/* Titik pemisah hanya tampil jika kedua nama ada & berbeda */}
-  {transaction.nurse_name &&
-    transaction.doctor_name &&
-    transaction.nurse_name !== transaction.doctor_name && (
-      <span className="mx-1 text-gray-300">•</span>
-    )}
+                            {/* Titik pemisah hanya tampil jika kedua nama ada & berbeda */}
+                            {transaction.nurse_name &&
+                              transaction.doctor_name &&
+                              transaction.nurse_name !==
+                                transaction.doctor_name && (
+                                <span className="mx-1 text-gray-300">•</span>
+                              )}
 
-  {/* Dokter selalu tampil jika ada */}
-  {transaction.doctor_name && (
-    <span className="bg-purple-50 px-2 py-1 rounded">
-      👩‍⚕️ {transaction.doctor_name}
-    </span>
-  )}
+                            {/* Dokter selalu tampil jika ada */}
+                            {transaction.doctor_name && (
+                              <span className="bg-purple-50 px-2 py-1 rounded">
+                                👩‍⚕️ {transaction.doctor_name}
+                              </span>
+                            )}
 
-  {/* Jika keduanya tidak ada */}
-  {!transaction.nurse_name && !transaction.doctor_name && (
-    <span className="text-gray-400 italic">
-      Belum ada tenaga medis
-    </span>
-  )}
-</div>
+                            {/* Jika keduanya tidak ada */}
+                            {!transaction.nurse_name &&
+                              !transaction.doctor_name && (
+                                <span className="text-gray-400 italic">
+                                  Belum ada tenaga medis
+                                </span>
+                              )}
+                          </div>
 
                           <span className="bg-gray-50 px-2 py-1 rounded border flex-shrink-0 ml-2">
                             📅{' '}
@@ -400,7 +409,7 @@ export default function DashboardPage() {
               Aksi Cepat
             </h2>
             <div className="grid grid-cols-2 gap-4">
-              <button
+              {/* <button
                 className="p-4 border-2 border-dashed border-blue-200 rounded-xl text-blue-600 hover:bg-blue-50 transition-colors duration-200 flex flex-col items-center justify-center"
                 onClick={() => (window.location.href = '/transactions/new')}
               >
@@ -408,15 +417,24 @@ export default function DashboardPage() {
                 <span className="font-medium text-sm text-center">
                   Buat Transaksi ECG
                 </span>
-              </button>
+              </button> */}
 
               <button
                 className="p-4 border-2 border-dashed border-blue-200 rounded-xl text-blue-600 hover:bg-blue-50 transition-colors duration-200 flex flex-col items-center justify-center"
-                onClick={() => (window.location.href = '/transactions')}
+                onClick={() => (window.location.href = '/dashboard/transaction')}
               >
                 <FaChartLine className="w-8 h-8 mb-2" />
                 <span className="font-medium text-sm text-center">
                   Lihat Semua Transaksi
+                </span>
+              </button>
+              <button
+                className="p-4 border-2 border-dashed border-blue-200 rounded-xl text-blue-600 hover:bg-blue-50 transition-colors duration-200 flex flex-col items-center justify-center"
+                onClick={() => (window.location.href = '/dashboard/organization')}
+              >
+                <FaBuilding className="w-8 h-8 mb-2" />
+                <span className="font-medium text-sm text-center">
+                  Organisasi
                 </span>
               </button>
             </div>
