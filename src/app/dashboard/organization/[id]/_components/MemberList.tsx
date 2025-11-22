@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import { MdPersonOutline, MdGroups } from 'react-icons/md'
 import MembersModal from './MembersModal'
+import { HospitalUser } from '@/types/OrganizationTypes'
 
-export default function MemberList({ members }: { members: any[] }) {
+export default function MemberList({ members }: { members: HospitalUser[] }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
 
   const totalMembers = members.length

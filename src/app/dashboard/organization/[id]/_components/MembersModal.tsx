@@ -1,12 +1,13 @@
 'use client'
 
+import { HospitalUser } from '@/types/OrganizationTypes'
 import { useState, useEffect } from 'react'
 import { MdClose, MdSearch, MdPersonOutline } from 'react-icons/md'
 
 interface MembersModalProps {
   isOpen: boolean
   onClose: () => void
-  members: any[] // Ganti any dengan interface User jika ada
+  members: HospitalUser[]
 }
 
 export default function MembersModal({ isOpen, onClose, members }: MembersModalProps) {

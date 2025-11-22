@@ -1,10 +1,23 @@
 'use client'
 
+import { HospitalDetail } from '@/types/OrganizationTypes'
 import { useState } from 'react'
+import { IconType } from 'react-icons'
 import { MdBusiness, MdKeyboardArrowDown, MdKeyboardArrowUp, MdLink, MdPhone, MdLocationOn } from 'react-icons/md'
 
+interface InfoRowProps {
+  icon: IconType
+  label: string
+  value?: string
+  isLink?: boolean
+}
+
+interface OrganizationInfoProps {
+  hospital: HospitalDetail
+}
+
 // Helper component row
-const InfoRow = ({ icon: Icon, label, value, isLink = false }: any) => (
+const InfoRow = ({ icon: Icon, label, value, isLink = false }: InfoRowProps) => (
   <div className="flex items-start p-3 hover:bg-gray-50 rounded-lg transition-colors">
     <div className="flex-shrink-0 mt-1 w-8 h-8 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mr-3">
       <Icon size={16} />
@@ -26,7 +39,7 @@ const InfoRow = ({ icon: Icon, label, value, isLink = false }: any) => (
   </div>
 )
 
-export default function OrganizationInfo({ hospital }: { hospital: any }) {
+export default function OrganizationInfo({ hospital }: OrganizationInfoProps) {
   // Default false di mobile (tertutup)
   const [isOpen, setIsOpen] = useState(false)
 

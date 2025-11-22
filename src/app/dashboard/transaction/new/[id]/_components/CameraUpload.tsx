@@ -1,25 +1,25 @@
 'use client'
 
 import { useRef, useCallback, useState } from 'react'
+import Image from 'next/image'
 import Webcam from 'react-webcam'
-import {
-  FaSpinner,
-  FaRedo,
-  FaCloudUploadAlt,
-} from 'react-icons/fa'
+import { FaSpinner, FaRedo, FaCloudUploadAlt } from 'react-icons/fa'
+
+type StartUploadType = (files: File[]) => Promise<{ url: string }[] | undefined>
 
 interface CameraUploadProps {
   transactionId: string
   onUploadSuccess: (fileUrl: string, transactionId: string) => void
   onUploadError: (error: Error) => void
   onCancel: () => void
-  startUpload: any // dari useUploadThing
+  startUpload: StartUploadType
 }
 
 export default function CameraUpload({
+  transactionId,
   onUploadError,
   onCancel,
-  startUpload
+  startUpload,
 }: CameraUploadProps) {
   const webcamRef = useRef<Webcam>(null)
   const [capturedImage, setCapturedImage] = useState<string | null>(null)
@@ -40,41 +40,49 @@ export default function CameraUpload({
 
   // Fungsi upload captured image
   const uploadCapturedImage = async () => {
-    if (!capturedImage) return;
-  
-    setIsUploading(true);
+    if (!capturedImage) return
+
+    setIsUploading(true)
     try {
       // Convert data URL ke Blob
-      const response = await fetch(capturedImage);
-      const blob = await response.blob();
-      const file = new File([blob], `ecg-photo-${Date.now()}.jpg`, { 
-        type: 'image/jpeg' 
-      });
-      
-      await startUpload([file]);
+      const response = await fetch(capturedImage)
+      const blob = await response.blob()
+      const file = new File([blob], `ecg-photo-${Date.now()}.jpg`, {
+        type: 'image/jpeg',
+      })
 
-    } catch (error: any) {
-      onUploadError(error);
-      setIsUploading(false);
+      await startUpload([file])
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : 'Unknown error occurred during upload'
+
+      onUploadError(new Error(errorMessage))
+    } finally {
+      setIsUploading(false)
     }
-  };
-
-
+  }
   // Jika ada captured image, tampilkan preview
   if (capturedImage) {
     return (
       <div className="space-y-4">
         <div className="bg-white rounded-2xl p-6 shadow-lg border">
           <h4 className="font-semibold text-gray-900 mb-4 text-center text-lg">
-            📷 Preview Foto ECG
+            Preview Foto ECG
           </h4>
           <div className="relative bg-gray-100 rounded-lg p-4 flex justify-center">
-            <img
-              src={capturedImage}
-              alt="Captured ECG"
-              className="max-w-full h-auto max-h-96 rounded-lg border-2 border-gray-300 shadow-md"
-            />
+            <div className="relative w-full h-80 sm:h-[500px]">
+              <Image
+                src={capturedImage}
+                alt="Captured ECG"
+                fill
+                className="object-contain rounded-lg border-2 border-gray-300 shadow-md"
+                unoptimized
+              />
+            </div>
           </div>
+
           <div className="flex gap-3 mt-6 justify-center flex-wrap">
             <button
               onClick={retakePhoto}
@@ -152,7 +160,7 @@ export default function CameraUpload({
 
         <div className="text-center bg-blue-50 rounded-lg p-4 border border-blue-200">
           <p className="text-sm text-blue-800 font-medium">
-            🎯 Arahkan kamera ke hasil ECG, pastikan jelas dan terang
+            Arahkan kamera ke hasil ECG, pastikan jelas dan terang
           </p>
           <p className="text-xs text-blue-600 mt-1">
             Tekan tombol bulat merah untuk mengambil foto

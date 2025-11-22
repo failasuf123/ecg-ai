@@ -5,15 +5,14 @@ import { useAllTransactions } from '@/hooks/useDashboard'
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 
-// Helper functions (tetap sama)
-const formatDate = (dateString: string): string => {
-  return new Date(dateString).toLocaleDateString('id-ID', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+interface Transaction {
+  id_ecg_transaction: string
+  patient_name: string
+  hospital_name?: string
+  doctor_name?: string
+  status: string
+  status_display: string
+  created_at: string
 }
 
 const getStatusBadge = (status: string): string => {
@@ -138,7 +137,7 @@ const EmptyState = ({ searchTerm }: { searchTerm: string }) => (
 )
 
 // Clean Mobile-First Transaction Card
-const TransactionCard = ({ transaction }: { transaction: any }) => (
+const TransactionCard = ({ transaction }: { transaction: Transaction }) => (
   <div className="bg-white rounded-lg border border-slate-200 p-4 mb-3">
     {/* Header */}
     <div className="flex items-start justify-between mb-3">
@@ -196,7 +195,7 @@ const TransactionTable = ({
   transactions,
   searchTerm,
 }: {
-  transactions: any[]
+  transactions: Transaction[]
   searchTerm: string
 }) => {
   const filteredTransactions = useMemo(
@@ -311,7 +310,9 @@ const TransactionTable = ({
             Showing {filteredTransactions.length} of {transactions.length}{' '}
             transactions
             {searchTerm && (
-              <span className="text-slate-500 ml-2">for "{searchTerm}"</span>
+              <span className="text-slate-500 ml-2">
+                for &quot;{searchTerm}&quot;
+              </span>
             )}
           </div>
         </div>
@@ -413,8 +414,9 @@ export default function TransactionPage() {
             {transactions.length === 0 ? (
               <EmptyState searchTerm={searchTerm} />
             ) : (
+              // 🆕 Tambahkan type assertion
               <TransactionTable
-                transactions={transactions}
+                transactions={transactions as Transaction[]}
                 searchTerm={searchTerm}
               />
             )}

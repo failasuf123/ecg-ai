@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import {
   FaArrowLeft,
@@ -17,6 +17,15 @@ import { UploadDropzone, useUploadThing } from '@/utils/uploadthing'
 import SideInformation from './_components/SideInformation'
 import { AIResult, TransactionDetail, ECGFile } from '@/types/Transaction'
 import CameraUpload from './_components/CameraUpload'
+
+interface UploadedFile {
+  ufsUrl?: string
+  url?: string
+  key?: string
+  size?: number
+  type?: string
+  name?: string
+}
 
 export default function TransactionDetailPage() {
   const params = useParams()
@@ -51,7 +60,7 @@ export default function TransactionDetailPage() {
     alert(`Error: ${error.message}`);
   };
 
-  const handleUploadSuccess = async (uploadedFile: any) => {
+  const handleUploadSuccess = async (uploadedFile: UploadedFile) => {
     try {
       const fileUrl = uploadedFile.ufsUrl || uploadedFile.url || uploadedFile.key
 
@@ -68,11 +77,11 @@ export default function TransactionDetailPage() {
         file_size: uploadedFile.size
           ? `${(uploadedFile.size / 1024 / 1024).toFixed(2)} MB`
           : 'Unknown',
-        // file_name: uploadedFile.name || `ecg-photo-${Date.now()}.jpg`,
+        
       })
 
       if (saveResult.success) {
-        alert('🎉 Foto berhasil diupload dan diproses!')
+        alert('Foto berhasil diupload dan diproses!')
         
         // Refresh data dan proses AI prediction
         if (id) {
@@ -82,8 +91,8 @@ export default function TransactionDetailPage() {
       } else {
         throw new Error(saveResult.message || 'Gagal menyimpan metadata file')
       }
-    } catch (error: any) {
-      alert(`Error: ${error.message}`)
+    } catch  {
+      alert(`Error upload file`)
     }
   };
 
@@ -100,21 +109,23 @@ export default function TransactionDetailPage() {
       } else {
         throw new Error(result.message || 'Gagal memproses prediksi AI')
       }
-    } catch (error: any) {
-      alert(`Error: ${error.message}`)
+    } catch  {
+      alert(`Error AI Prediction`)
     }
   }
 
-  // HAPUS useEffect yang duplikat - hanya satu yang diperlukan
+  
   useEffect(() => {
     if (id) {
       loadTransactionDetail(id as string)
     }
   }, [id])
 
-  // HAPUS fungsi processAIPrediction yang lama karena sudah diganti dengan handleAIPrediction
 
-  const loadTransactionDetail = async (transactionId: string) => {
+
+
+  // 🆕 Perbaikan: Gunakan useCallback untuk menghindari dependency warning
+  const loadTransactionDetail = useCallback(async (transactionId: string) => {
     try {
       const result = await getTransactionDetail(transactionId)
       if (result.success && result.data) {
@@ -122,10 +133,18 @@ export default function TransactionDetailPage() {
         setEcgFiles(result.data.ecg_files || [])
         setAiResults(result.data.ai_results || [])
       }
-    } catch (err) {
+    } catch (error: unknown) {
+      console.error('Failed to load transaction detail:', error)
       alert('Failed to load transaction detail')
     }
-  }
+  }, [getTransactionDetail])
+
+  // 🆕 Perbaikan: Tambahkan loadTransactionDetail ke dependency array
+  useEffect(() => {
+    if (id) {
+      loadTransactionDetail(id as string)
+    }
+  }, [id, loadTransactionDetail])
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -366,7 +385,7 @@ export default function TransactionDetailPage() {
                           File ECG Terupload
                         </h3>
                         <div className="grid grid-cols-1 gap-3 sm:gap-4">
-                          {ecgFiles.map((file: any) => (
+                          {ecgFiles.map((file: ECGFile) => (
                             <div
                               key={file.id_ecg_file}
                               className="bg-white border border-gray-200 rounded-xl p-4 sm:p-6 hover:shadow-md transition-all duration-200"
@@ -483,8 +502,8 @@ export default function TransactionDetailPage() {
                                     } else {
                                       alert(`Gagal: ${saveResult.message}`)
                                     }
-                                  } catch (error: any) {
-                                    alert(`Error: ${error.message}`)
+                                  } catch  {
+                                    alert(`Error`)
                                   }
                                 }
                               }}
@@ -516,7 +535,7 @@ export default function TransactionDetailPage() {
                         <h3 className="text-base sm:text-lg font-semibold text-gray-900">
                           Hasil Analisis AI
                         </h3>
-                        {aiResults.map((result, index) => (
+                        {aiResults.map((result) => (
                           <div
                             key={result.id_ai_result}
                             className="bg-white border rounded-lg p-4 sm:p-6"
