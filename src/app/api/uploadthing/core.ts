@@ -4,7 +4,10 @@ import { UploadThingError } from "uploadthing/server";
 
 const f = createUploadthing();
 
-const auth = (_req: Request) => ({ id: "fakeId" }); // Fake auth function
+const auth = (req: Request) => { 
+  console.log("Auth request from:", req.headers.get("origin"));
+  return { id: "fakeId" }; 
+};
 
 // FileRouter for your app, can contain multiple FileRoutes
 export const ourFileRouter = {
@@ -30,12 +33,11 @@ export const ourFileRouter = {
 
     pdfUploader: f({ 
       pdf: { 
-        maxFileSize: "8MB", // PDF biasanya butuh size lebih gede
+        maxFileSize: "8MB", 
         maxFileCount: 1 
       } 
     })
       .middleware(async ({ req }) => {
-        // Auth logic yang sama (atau beda kalau perlu)
         const user = await auth(req);
         if (!user) throw new UploadThingError("Unauthorized");
         return { userId: user.id };
