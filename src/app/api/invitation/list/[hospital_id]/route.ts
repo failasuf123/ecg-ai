@@ -1,16 +1,13 @@
+// /api/invitation/list/[hospital_id]
 import { NextResponse } from 'next/server'
 
-interface Params {
-  params: {
-    hospital_id: string
-  }
-}
-
-export async function GET(req: Request, { params }: Params) {
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ hospital_id: string }> } 
+) {
   try {
-    const { hospital_id } = params
+    const { hospital_id } = await params; 
 
-    // Extract access token dari cookie
     const accessToken = req.headers.get('cookie')
       ?.split('; ')
       .find((row) => row.startsWith('access_token='))
@@ -20,7 +17,6 @@ export async function GET(req: Request, { params }: Params) {
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
-    // Panggil backend API untuk mendapatkan invitations by hospital
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/users/invitations/list/${hospital_id}/`, {
       method: 'GET',
       headers: {
@@ -31,7 +27,6 @@ export async function GET(req: Request, { params }: Params) {
 
     const data = await res.json()
 
-    // Jika response tidak ok, return error
     if (!res.ok) {
       return NextResponse.json(
         { 

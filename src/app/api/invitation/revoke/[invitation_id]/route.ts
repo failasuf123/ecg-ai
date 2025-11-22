@@ -1,16 +1,12 @@
 import { NextResponse } from 'next/server'
 
-interface Params {
-  params: {
-    invitation_id: string
-  }
-}
-
-export async function DELETE(req: Request, { params }: Params) {
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ invitation_id: string }> } 
+) {
   try {
-    const { invitation_id } = params
+    const { invitation_id } = await params; 
 
-    // Extract access token dari cookie
     const accessToken = req.headers.get('cookie')
       ?.split('; ')
       .find((row) => row.startsWith('access_token='))
@@ -20,7 +16,7 @@ export async function DELETE(req: Request, { params }: Params) {
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
-    // Panggil backend API untuk revoke invitation
+
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/users/invitations/revoke/${invitation_id}/`, {
       method: 'DELETE',
       headers: {
@@ -31,7 +27,6 @@ export async function DELETE(req: Request, { params }: Params) {
 
     const data = await res.json()
 
-    // Jika response tidak ok, return error
     if (!res.ok) {
       return NextResponse.json(
         { 

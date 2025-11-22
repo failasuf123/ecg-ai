@@ -1,15 +1,12 @@
 // src/app/api/organization/[id]/route.ts
 import { NextResponse } from 'next/server'
 
-interface Params {
-  params: {
-    id: string
-  }
-}
-
-export async function GET(req: Request, { params }: Params) {
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> } 
+) {
   try {
-    const { id } = params
+    const { id } = await params; 
 
     // Validasi UUID
     if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
@@ -32,7 +29,6 @@ export async function GET(req: Request, { params }: Params) {
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
-    // Panggil backend API untuk mendapatkan detail hospital
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/users/hospitals/${id}/`, {
       method: 'GET',
       headers: {
@@ -43,7 +39,6 @@ export async function GET(req: Request, { params }: Params) {
 
     const data = await res.json()
 
-    // Jika response tidak ok, return error
     if (!res.ok) {
       return NextResponse.json(
         { 

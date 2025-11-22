@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 
 export async function GET(req: Request) {
   try {
-    // Extract access token dari cookie
+   
     const accessToken = req.headers.get('cookie')
       ?.split('; ')
       .find((row) => row.startsWith('access_token='))
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
-    // Panggil backend API untuk mendapatkan semua invitations
+   
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/users/invitations/list/`, {
       method: 'GET',
       headers: {
@@ -23,7 +23,6 @@ export async function GET(req: Request) {
 
     const data = await res.json()
 
-    // Jika response tidak ok, return error
     if (!res.ok) {
       return NextResponse.json(
         { 
