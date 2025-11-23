@@ -1,8 +1,16 @@
 // src/hooks/useOrganization.ts
 import { HospitalDetail, HospitalSummary } from '@/types/OrganizationTypes'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 
-
+// Error type guard
+function isErrorWithMessage(error: unknown): error is { message: string } {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'message' in error &&
+    typeof (error as { message: unknown }).message === 'string'
+  )
+}
 
 export const useOrganization = () => {
   const [hospitals, setHospitals] = useState<HospitalSummary[]>([])
@@ -26,8 +34,12 @@ export const useOrganization = () => {
       } else {
         throw new Error(data.error || 'Failed to fetch hospitals')
       }
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      if (isErrorWithMessage(err)) {
+        setError(err.message)
+      } else {
+        setError('An unknown error occurred')
+      }
       console.error('Error fetching hospitals:', err)
     } finally {
       setLoading(false)
@@ -68,8 +80,12 @@ export const useUnverifiedOrganization = () => {
       } else {
         throw new Error(data.error || 'Failed to fetch unverified hospitals')
       }
-    } catch (err: any) {
-      setErrorUnverified(err.message)
+    } catch (err: unknown) {
+      if (isErrorWithMessage(err)) {
+        setErrorUnverified(err.message)
+      } else {
+        setErrorUnverified('An unknown error occurred')
+      }
       console.error('Error fetching unverified hospitals:', err)
     } finally {
       setLoadingUnverified(false)
@@ -88,13 +104,12 @@ export const useUnverifiedOrganization = () => {
   }
 }
 
-
 export const useHospitalDetail = (hospitalId: string | null) => {
   const [hospital, setHospital] = useState<HospitalDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const fetchHospitalDetail = async () => {
+  const fetchHospitalDetail = useCallback(async () => {
     if (!hospitalId) {
       setHospital(null)
       setLoading(false)
@@ -117,17 +132,21 @@ export const useHospitalDetail = (hospitalId: string | null) => {
       } else {
         throw new Error(data.error || 'Failed to fetch hospital details')
       }
-    } catch (err: any) {
-      setError(err.message)
+    } catch (err: unknown) {
+      if (isErrorWithMessage(err)) {
+        setError(err.message)
+      } else {
+        setError('An unknown error occurred')
+      }
       console.error('Error fetching hospital details:', err)
     } finally {
       setLoading(false)
     }
-  }
+  }, [hospitalId])
 
   useEffect(() => {
     fetchHospitalDetail()
-  }, [hospitalId])
+  }, [fetchHospitalDetail])
 
   return {
     hospital,
