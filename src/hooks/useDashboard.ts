@@ -51,8 +51,23 @@ interface AllTransactionsResponse {
   total_count?: number
 }
 
+// Interface untuk PromiseSettledResult
+interface PromiseRejection {
+  status: 'rejected';
+  reason: {
+    message?: string;
+  };
+}
+
+interface PromiseFulfillment<T> {
+  status: 'fulfilled';
+  value: T;
+}
+
+type PromiseSettledResult<T> = PromiseFulfillment<T> | PromiseRejection;
+
 // Helper function untuk extract error message dari PromiseSettledResult
-const getErrorMessage = (result: PromiseSettledResult<any>): string => {
+const getErrorMessage = (result: PromiseSettledResult<unknown>): string => {
   if (result.status === 'rejected') {
     return result.reason?.message || 'Unknown error occurred'
   }
@@ -69,7 +84,7 @@ export const useDashboard = () => {
   })
 
   // Helper function untuk handle fetch dengan error handling yang robust
-  const fetchWithErrorHandling = async (url: string, errorMessage: string) => {
+  const fetchWithErrorHandling = async <T>(url: string, errorMessage: string): Promise<T> => {
     const response = await fetch(url)
     
     // Cek jika response bukan JSON
@@ -79,7 +94,7 @@ export const useDashboard = () => {
       throw new Error(`Server returned non-JSON response: ${text.substring(0, 100)}`)
     }
     
-    const result: ApiResponse<any> = await response.json()
+    const result: ApiResponse<T> = await response.json()
 
     if (!response.ok) {
       const errorDetail = result.detail || result.message || errorMessage
@@ -96,32 +111,34 @@ export const useDashboard = () => {
   // Fetch dashboard summary
   const fetchDashboardSummary = useCallback(async (): Promise<DashboardSummary | null> => {
     try {
-      const data = await fetchWithErrorHandling(
+      const data = await fetchWithErrorHandling<DashboardSummary>(
         '/api/dashboard/summary',
         'Failed to fetch dashboard summary'
       )
       
       setDashboardState(prev => ({ ...prev, summary: data }))
       return data
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Error in fetchDashboardSummary:', error)
-      throw error
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch dashboard summary'
+      throw new Error(errorMessage)
     }
   }, [])
 
   // Fetch recent transactions
   const fetchRecentTransactions = useCallback(async (): Promise<RecentTransaction[] | null> => {
     try {
-      const data = await fetchWithErrorHandling(
+      const data = await fetchWithErrorHandling<RecentTransaction[]>(
         '/api/dashboard/recent-transaction',
         'Failed to fetch recent transactions'
       )
       
       setDashboardState(prev => ({ ...prev, recentTransactions: data }))
       return data
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error in fetchRecentTransactions:', error)
-      throw error
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch recent transactions'
+      throw new Error(errorMessage)
     }
   }, [])
 
@@ -167,8 +184,8 @@ export const useDashboard = () => {
         }))
       }
 
-    } catch (error: any) {
-      const errorMessage = error.message || 'Error fetching dashboard data'
+    } catch (error: unknown) {
+      const errorMessage = error instanceof Error ? error.message : 'Error fetching dashboard data'
       setDashboardState(prev => ({ 
         ...prev, 
         error: errorMessage 
@@ -215,7 +232,7 @@ export const useAllTransactions = () => {
   })
 
   // Helper function untuk handle fetch dengan error handling yang robust
-  const fetchWithErrorHandling = async (url: string, errorMessage: string) => {
+  const fetchWithErrorHandling = async <T>(url: string, errorMessage: string): Promise<T> => {
     const response = await fetch(url)
     
     // Cek jika response bukan JSON
@@ -225,7 +242,7 @@ export const useAllTransactions = () => {
       throw new Error(`Server returned non-JSON response: ${text.substring(0, 100)}`)
     }
     
-    const result: AllTransactionsResponse = await response.json()
+    const result: ApiResponse<T> = await response.json()
 
     if (!response.ok) {
       const errorDetail = result.detail || result.message || errorMessage
@@ -236,7 +253,7 @@ export const useAllTransactions = () => {
       throw new Error(result.message || errorMessage)
     }
 
-    return result
+    return result.data
   }
 
   // Fetch all transactions
@@ -244,7 +261,7 @@ export const useAllTransactions = () => {
     try {
       setState(prev => ({ ...prev, loading: true, error: null }))
 
-      const result = await fetchWithErrorHandling(
+      const result = await fetchWithErrorHandling<AllTransactionsResponse>(
         '/api/dashboard/all-transaction',
         'Failed to fetch all transactions'
       )
@@ -255,12 +272,13 @@ export const useAllTransactions = () => {
         error: null,
         totalCount: result.total_count || result.data?.length || 0
       })
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Error in fetchAllTransactions:', error)
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch transactions'
       setState(prev => ({
         ...prev,
         loading: false,
-        error: error.message || 'Failed to fetch transactions'
+        error: errorMessage
       }))
     }
   }, [])

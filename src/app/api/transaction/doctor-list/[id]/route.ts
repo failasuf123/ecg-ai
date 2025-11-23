@@ -2,10 +2,9 @@ import { NextResponse } from 'next/server'
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> } // Change this line
 ) {
   try {
-    // Extract access token dari cookie
     const accessToken = req.headers.get('cookie')
       ?.split('; ')
       .find((row) => row.startsWith('access_token='))
@@ -15,9 +14,8 @@ export async function GET(
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
-    const { id } = params
+    const { id } = await params 
 
-    // Panggil backend API untuk mendapatkan dokter-dokter di rumah sakit
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/transaction/hospitals/${id}/doctors/`, {
       method: 'GET',
       headers: {
@@ -28,7 +26,7 @@ export async function GET(
 
     const data = await res.json()
 
-    // Jika response tidak ok, return error
+
     if (!res.ok) {
       return NextResponse.json(
         { 

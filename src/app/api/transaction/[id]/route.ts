@@ -1,12 +1,11 @@
-// src/app/api/transaction/[id]/route.ts
+// src/app/api/transaction/[id]/route.ts.ts
 import { NextResponse } from 'next/server'
 
 export async function GET(
   req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> } 
 ) {
   try {
-   
     const accessToken = req.headers.get('cookie')
       ?.split('; ')
       .find((row) => row.startsWith('access_token='))
@@ -16,6 +15,7 @@ export async function GET(
       return NextResponse.json({ detail: 'Unauthorized' }, { status: 401 })
     }
 
+    // Await the params to get the actual values
     const { id } = await params
 
     const res = await fetch(`${process.env.BACKEND_URL}/api/v1/transaction/ecg/${id}/`, {
@@ -27,7 +27,6 @@ export async function GET(
     })
 
     const data = await res.json()
-
 
     if (!res.ok) {
       return NextResponse.json(
