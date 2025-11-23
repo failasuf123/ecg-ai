@@ -1,7 +1,5 @@
 "use client";
 
-export const dynamic = "force-static";
-
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import SignInButton from "@/components/SignInButton";
