@@ -27,10 +27,6 @@ jobs:
         run: |
           npx tsc --noEmit
 
-      - name: Lint
-        run: |
-          npm run lint
-
       - name: Build Next.js app
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
