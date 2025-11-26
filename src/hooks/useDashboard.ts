@@ -43,13 +43,6 @@ interface AllTransactionsState {
   totalCount: number
 }
 
-interface AllTransactionsResponse {
-  success: boolean
-  data: RecentTransaction[]
-  message?: string
-  detail?: string
-  total_count?: number
-}
 
 // Interface untuk PromiseSettledResult
 interface PromiseRejection {
@@ -231,49 +224,57 @@ export const useAllTransactions = () => {
     totalCount: 0
   })
 
-  // Helper function untuk handle fetch dengan error handling yang robust
-  const fetchWithErrorHandling = async <T>(url: string, errorMessage: string): Promise<T> => {
-    const response = await fetch(url)
-    
-    // Cek jika response bukan JSON
-    const contentType = response.headers.get('content-type')
-    if (!contentType || !contentType.includes('application/json')) {
-      const text = await response.text()
-      throw new Error(`Server returned non-JSON response: ${text.substring(0, 100)}`)
-    }
-    
-    const result: ApiResponse<T> = await response.json()
-
-    if (!response.ok) {
-      const errorDetail = result.detail || result.message || errorMessage
-      throw new Error(errorDetail)
-    }
-
-    if (!result.success) {
-      throw new Error(result.message || errorMessage)
-    }
-
-    return result.data
-  }
-
   // Fetch all transactions
   const fetchAllTransactions = useCallback(async (): Promise<void> => {
     try {
       setState(prev => ({ ...prev, loading: true, error: null }))
 
-      const result = await fetchWithErrorHandling<AllTransactionsResponse>(
-        '/api/dashboard/all-transaction',
-        'Failed to fetch all transactions'
-      )
+      const response = await fetch('/api/dashboard/all-transaction')
       
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const contentType = response.headers.get('content-type')
+      if (!contentType || !contentType.includes('application/json')) {
+  
+        throw new Error(`Expected JSON but got: ${contentType}`)
+      }
+
+      const result: unknown = await response.json()
+
+      let transactionsData: RecentTransaction[] = []
+      let totalCount = 0
+
+      // Type-safe handling dengan type guards
+      if (Array.isArray(result)) {
+        // Case 1: Direct array from API
+        transactionsData = result as RecentTransaction[]
+        totalCount = result.length
+      } else if (result && typeof result === 'object') {
+        const resultObj = result as Record<string, unknown>
+        
+        if ('data' in resultObj && Array.isArray(resultObj.data)) {
+          // Case 2: Object dengan property data yang array
+          transactionsData = resultObj.data as RecentTransaction[]
+          totalCount = resultObj.total_count as number || resultObj.data.length
+        } else if ('success' in resultObj && 'data' in resultObj && Array.isArray(resultObj.data)) {
+          // Case 3: Object dengan success dan data
+          transactionsData = resultObj.data as RecentTransaction[]
+          totalCount = resultObj.total_count as number || resultObj.data.length
+        }
+      }
+
+  
       setState({
-        transactions: result.data || [],
+        transactions: transactionsData,
         loading: false,
         error: null,
-        totalCount: result.total_count || result.data?.length || 0
+        totalCount: totalCount
       })
+      
     } catch (error: unknown) {
-      console.error('Error in fetchAllTransactions:', error)
+      console.error( error)
       const errorMessage = error instanceof Error ? error.message : 'Failed to fetch transactions'
       setState(prev => ({
         ...prev,

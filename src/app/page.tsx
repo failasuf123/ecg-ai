@@ -4,6 +4,7 @@ import SignInButton from '@/components/SignInButton'
 import React, { useEffect, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter} from "next/navigation";
 
 interface User {
   name?: string
@@ -15,6 +16,8 @@ interface User {
 export default function Page() {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const router = useRouter();
+
 
   const fetchUser = async () => {
     setLoading(true)
@@ -33,11 +36,15 @@ export default function Page() {
     }
   }
 
-  // 🔹 Fetch di mount awal
+
   useEffect(() => {
     fetchUser()
   }, [])
 
+  const handleLoginSuccess = async () => {
+    await fetchUser()
+    router.push('/dashboard') 
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 font-inter">
@@ -79,7 +86,7 @@ export default function Page() {
               </div>
             ) : (
               <>
-                <SignInButton onLoginSuccess={fetchUser} />
+                <SignInButton onLoginSuccess={handleLoginSuccess} />
               </>
             )}
           </div>
