@@ -9,11 +9,10 @@ const auth = (req: Request) => {
   return { id: "fakeId" }; 
 };
 
-// FileRouter for your app, can contain multiple FileRoutes
 export const ourFileRouter = {
   imageUploader: f({
     image: {
-      maxFileSize: "4MB",
+      maxFileSize: "8MB",
       maxFileCount: 1,
     },
   })
@@ -26,8 +25,8 @@ export const ourFileRouter = {
 
       return { userId: user.id };
     })
-    .onUploadComplete(async ({ metadata, file }) => {
-      console.log("Image uploaded:", file.name, "size:", file.size);
+    .onUploadComplete(async ({ metadata}) => {
+  
       return { uploadedBy: metadata.userId };
     }),
 
@@ -42,8 +41,8 @@ export const ourFileRouter = {
         if (!user) throw new UploadThingError("Unauthorized");
         return { userId: user.id };
       })
-      .onUploadComplete(async ({ metadata, file }) => {
-        console.log("PDF upload success:", file.ufsUrl);
+      .onUploadComplete(async ({ metadata }) => {
+  
         return { uploadedBy: metadata.userId };
       }),
 } satisfies FileRouter;
