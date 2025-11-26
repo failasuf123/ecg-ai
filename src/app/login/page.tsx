@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import SignInButton from "@/components/SignInButton";
 
-export default function AuthPage() {
+// Komponen utama yang menggunakan useSearchParams
+function AuthContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -47,5 +48,23 @@ export default function AuthPage() {
         </p>
       </div>
     </main>
+  );
+}
+
+// Komponen utama dengan Suspense boundary
+export default function AuthPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
+        <div className="bg-white border border-gray-200 shadow-lg rounded-2xl p-8 w-full max-w-md text-center">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="w-6 h-6 border-3 border-gray-400 border-t-blue-500 rounded-full animate-spin" />
+          </div>
+          <p className="text-gray-500">Memuat halaman...</p>
+        </div>
+      </div>
+    }>
+      <AuthContent />
+    </Suspense>
   );
 }

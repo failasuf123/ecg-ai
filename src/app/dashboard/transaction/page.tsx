@@ -414,7 +414,7 @@ export default function TransactionPage() {
             {transactions.length === 0 ? (
               <EmptyState searchTerm={searchTerm} />
             ) : (
-              // 🆕 Tambahkan type assertion
+            
               <TransactionTable
                 transactions={transactions as Transaction[]}
                 searchTerm={searchTerm}

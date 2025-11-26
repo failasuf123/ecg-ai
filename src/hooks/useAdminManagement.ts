@@ -3,7 +3,6 @@ import { useState, useCallback } from 'react'
 import { AdminApp, ApiResponse, CreateAdminAppRequest, CreateHospitalRequest, Hospital, UpdateAdminAppRequest } from '@/types/AdminManage'
 
 
-
 export const useAdminManagement = () => {
   const [hospitals, setHospitals] = useState<Hospital[]>([])
   const [adminApps, setAdminApps] = useState<AdminApp[]>([])

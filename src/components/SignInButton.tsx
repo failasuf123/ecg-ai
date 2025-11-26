@@ -7,10 +7,16 @@ interface SignInButtonProps {
   onLoginSuccess?: () => void
 }
 
+type CredentialResponse = {
+  credential?: string
+  clientId?: string
+  select_by?: string
+}
+
 export default function SignInButton({ onLoginSuccess }: SignInButtonProps) {
   const [isLoading, setIsLoading] = useState(false)
 
-  const handleSuccess = async (credentialResponse: any) => {
+  const handleSuccess = async (credentialResponse: CredentialResponse) => {
     setIsLoading(true)
     try {
       const id_token = credentialResponse?.credential
