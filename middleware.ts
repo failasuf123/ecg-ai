@@ -10,7 +10,8 @@ export function middleware(request: NextRequest) {
   // PUBLIC PAGES
   const isPublic =
     pathname === '/' ||
-    pathname.startsWith('/auth');
+    pathname.startsWith('/auth') ||
+    pathname.startsWith('/api');
 
   // If NOT public and no token → redirect to /auth
   if (!isPublic && !accessToken) {
